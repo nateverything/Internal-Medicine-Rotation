@@ -1,0 +1,19 @@
+# Static site — no build step. Netlify publishes the repo root as-is.
+[build]
+  publish = "."
+
+# Always check for a fresh workbook / app / service worker (offline copies come from sw.js).
+[[headers]]
+  for = "/content.xlsx"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IM Rotation – Clinical Examination Study App</title>
+<style>
+:root{--bg:#f9eef2;--bg2:#f1f0f2;--card:#fff;--line:#ecdbe1;--text:#2a2125;--muted:#7a6a71;--accent:#a8435f;--accent-d:#86304a;--accent-s:#f8e3ea;--ok:#2f7d5a;--ok-s:#e3f3ea;--bad:#b83a3a;--bad-s:#fbe7e7;--r:14px;--shadow:0 1px 2px rgba(80,30,45,.05),0 6px 18px rgba(80,30,45,.06)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(180deg,var(--bg),var(--bg2) 70%);background-attachment:fixed;color:var(--text);font-size:16px;line-height:1.55;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.25;margin:0}
+h1{font-size:26px;letter-spacing:-.01em}
+h2{font-size:19px}
+h3{font-size:17px;color:var(--accent-d)}
+h4{font-size:15px}
+.muted{color:var(--muted)}.small{font-size:13px}
+/* header */
+header.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 22px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:18px;font-weight:700}
+.t1{font-weight:700;font-size:16px}.t2{font-size:12px;color:var(--muted)}
+.tools{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+/* layout */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:26px;max-width:1300px;margin:0 auto;padding:24px 22px 90px}
+nav.side{position:sticky;top:78px;align-self:start;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 96px);overflow:auto;padding-bottom:6px}
+.navbtn{display:block;width:100%;text-align:left;background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--text);transition:.15s}
+.navbtn:hover{background:#fff}
+.navbtn.active{background:#fff;border-color:var(--accent);box-shadow:var(--shadow)}
+.nnum{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--accent-s);color:var(--accent-d);font-size:12px;font-weight:700;margin-right:6px}
+.navbtn.active .nnum{background:var(--accent);color:#fff}
+.nname{font-weight:600;font-size:14px}
+.nmeta{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+.navbtn .bar{margin-top:7px}
+.navbtn.nbk{margin-top:6px;background:var(--accent-s)}
+.bar{display:block;height:6px;background:#f0e1e6;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#c9607e,var(--accent));width:0;transition:width .35s}
+.bar.big{height:9px;flex:1;min-width:120px}
+/* page */
+.phead{margin-bottom:16px}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:4px}
+.pwrap{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:14px;margin-bottom:18px;scrollbar-width:thin}
+.tab{white-space:nowrap;border:0;background:transparent;padding:9px 14px;border-radius:10px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+.tab b{color:var(--accent);margin-right:2px}
+.tab.active{background:#fff;color:var(--text);box-shadow:var(--shadow);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.cardhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.cardhead h3{flex:1}
+.toolbar{display:flex;align-items:center;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
+.toolbar h2{margin-right:6px}
+.grow{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.row.center{justify-content:center}
+/* buttons & inputs */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--text);padding:8px 14px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:var(--accent-d)}
+.btn.ghost{background:transparent;border-style:dashed;color:var(--accent-d)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.x{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:15px;padding:2px 6px;border-radius:6px;flex:none}
+.x:hover{background:var(--accent-s);color:var(--accent-d)}
+textarea,input[type=text],input[type=search],select{font:inherit;font-size:15px;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;background:#fff}
+textarea{resize:vertical;min-height:40px;line-height:1.45}
+textarea:focus,input:focus,select:focus{outline:2px solid rgba(168,67,95,.35);border-color:var(--accent)}
+.search{max-width:240px}
+.nsel{max-width:190px}
+label.nlabel,.qform label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 5px}
+textarea.notes{min-height:62px;background:#fdfafb}
+/* checklist */
+.chks{margin:4px 0 6px}
+.chk{display:flex;gap:11px;align-items:flex-start;padding:7px 2px;border-bottom:1px dashed #f1e5e9}
+.chk:last-child{border-bottom:0}
+.chk input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);margin-top:2px;flex:none;cursor:pointer}
+.chk .txt{flex:1;cursor:pointer}
+.chk.done .txt{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(168,67,95,.4)}
+.rule{background:var(--accent-s);border-left:4px solid var(--accent);padding:11px 14px;border-radius:10px;margin:8px 0 10px}
+.info{background:#f5f3f6;border-left:4px solid #b6a6ae;padding:11px 14px;border-radius:10px;margin:8px 0 10px;font-size:14.5px}
+.rlabel{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-d);margin-bottom:3px}
+.template{background:#fffaf7;border:1px dashed #e6c9d2;border-radius:10px;padding:12px 14px;margin:8px 0;font-size:14.5px}
+.ed{white-space:pre-wrap}
+body.editing .ed{outline:1px dashed #d49aac;outline-offset:3px;border-radius:4px;background:#fffafc;cursor:text}
+body.editing .ed:focus{outline:2px solid var(--accent);background:#fff}
+body.editing .ed:empty::before{content:attr(data-ph);color:#c4a7b1}
+body:not(.editing) .edit-only{display:none!important}
+body.editing .chk .txt{cursor:text}
+.editbanner{display:none;background:var(--accent);color:#fff;text-align:center;font-size:13px;padding:5px}
+body.editing .editbanner{display:block}
+.empty{padding:22px;text-align:center;color:var(--muted);background:rgba(255,255,255,.6);border:1px dashed var(--line);border-radius:12px;margin-bottom:14px}
+/* quiz */
+.scorebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:12px}
+.scorebar b{color:var(--text)}
+.q .qhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.qn{font-weight:800;color:var(--accent)}
+.chip{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--accent-s);color:var(--accent-d);font-weight:600}
+.qtext{margin:4px 0 12px;font-weight:500}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;font-size:15px;color:var(--text);transition:.12s}
+.opt:hover:not([disabled]){border-color:var(--accent);background:#fffafc}
+.opt .L{font-weight:800;color:var(--accent);flex:none;width:16px}
+.opt[disabled]{cursor:default}
+.opt.correct{background:var(--ok-s);border-color:var(--ok)}
+.opt.correct .L{color:var(--ok)}
+.opt.wrong{background:var(--bad-s);border-color:var(--bad)}
+.opt.wrong .L{color:var(--bad)}
+.fb{margin-top:12px;padding:11px 14px;border-radius:10px;font-size:14.5px}
+.fb.ok{background:var(--ok-s)}.fb.ok b{color:var(--ok)}
+.fb.no{background:var(--bad-s)}.fb.no b{color:var(--bad)}
+.fb .btn{margin-top:9px}
+.addednote{margin-top:8px;font-weight:600;color:var(--ok)}
+.final{text-align:center}
+.final .big{font-size:34px;font-weight:800;color:var(--accent)}
+.final .big small{font-size:16px;color:var(--muted);font-weight:600}
+.final .row{justify-content:center}
+.qform{border-color:var(--accent)}
+/* case */
+.stage{border-left:3px solid var(--accent-s);padding:4px 0 4px 16px;margin:14px 0}
+.stagehead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.stagehead h4{flex:1}
+.snum{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;flex:none}
+.stxt{font-size:15px}
+.cq{background:#fdf8fa;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.cqhead{display:flex;gap:8px;margin-bottom:8px}
+.cqhead b{flex:1}
+.cq textarea{margin-bottom:8px;background:#fff}
+.model{background:var(--ok-s);border-radius:10px;padding:11px 14px;margin-top:10px;font-size:14.5px}
+.model .rlabel{color:var(--ok)}
+/* tables */
+.tcard{padding:8px}
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:separate;border-spacing:0}
+.tbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{vertical-align:top;padding:6px;border-bottom:1px solid #f3e8ec}
+.tbl td textarea,.tbl td select{font-size:14px;padding:6px 8px}
+.tbl td select+textarea{margin-top:6px}
+.tdx{width:34px;text-align:center}
+.nbt{min-width:980px}
+.nbt td:nth-child(1){width:110px}
+.ftbl td:nth-child(1){width:34%}
+/* flashcards */
+.flash{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px 24px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;user-select:none;transition:.2s}
+.flash.back{background:var(--accent-s);border-color:var(--accent)}
+.fl-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.fl-text{font-size:22px;font-weight:700;max-width:640px;white-space:pre-wrap}
+/* toast */
+#toast{position:fixed;bottom:20px;right:20px;background:#2a2125;color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:60;max-width:calc(100% - 40px)}
+#toast.show{opacity:1;transform:none}
+#toast.warn{background:var(--bad)}
+/* responsive */
+@media(max-width:880px){
+ .layout{grid-template-columns:minmax(0,1fr);padding:12px 12px 90px;gap:12px}
+ nav.side{position:static;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:4px;min-width:0}
+ .navbtn{min-width:180px;width:auto;flex:none}
+ .toolbar h2{width:100%}
+ .search{flex:1;min-width:140px}
+ .navbtn.nbk{margin-top:0}
+ header.top{padding:10px 12px}
+ .tools{margin-left:0;width:100%}
+ .tools .btn{flex:1;justify-content:center}
+ h1{font-size:22px}
+ .card{padding:14px}
+}
+@media(max-width:760px){
+ .tbl thead{display:none}
+ .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%!important}
+ .nbt{min-width:0}
+ .tbl tr{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px;background:#fff;position:relative}
+ .tbl td{border:0;padding:4px}
+ .tbl td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+ .tdx{text-align:right}
+ .search,.nsel{max-width:none;flex:1}
+}
+
+/* history practice */
+.hxpt{display:flex;align-items:center;gap:14px;padding:14px 18px}
+.hxav{width:46px;height:46px;border-radius:50%;background:var(--accent-s);color:var(--accent-d);display:grid;place-items:center;font-weight:800;flex:none}
+.hxgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.hxchat{display:flex;flex-direction:column}
+.hxlog{height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px 10px}
+.hxempty{margin:auto;text-align:center;color:var(--muted)}
+.bub{max-width:82%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.bub.pt{align-self:flex-start;background:#f4eef1;border-bottom-left-radius:4px}
+.bub.note{align-self:center;background:#fff7e0;color:#7a5b00;font-size:13px;border-radius:10px}
+.hxin{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.hxin input{flex:1}
+.hxcov{max-height:520px;overflow-y:auto}
+.covrow{padding:7px 0;border-bottom:1px dashed #f0e4e8}
+.covh{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+.cok{color:var(--ok)}
+.covchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.cchip{font-size:11.5px;background:var(--ok-s);color:var(--ok);padding:2px 7px;border-radius:99px}
+.fbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px 22px;margin-top:16px;text-align:left}
+.fbcat b{display:block;font-size:13px;color:var(--accent-d);margin-bottom:4px}
+.fbi{display:flex;gap:8px;font-size:14px;padding:3px 0}
+.fbi.y>span{color:var(--ok);font-weight:700}.fbi.n>span{color:var(--bad);font-weight:700}
+@media(max-width:880px){.hxgrid{grid-template-columns:1fr}.hxlog{height:360px}}
+
+/* report & banners */
+#editsBanner{display:none;gap:10px;align-items:center;flex-wrap:wrap;background:#fff7e0;border-bottom:1px solid #f0dca0;padding:8px 22px;font-size:14px;color:#6b5200}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:4px}
+.kpi{display:flex;flex-direction:column;padding:14px 18px}
+.kpi b{font-size:28px;color:var(--accent)}.kpi span{font-size:13px;color:var(--muted)}
+.rtbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+.rtbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}
+.rtbl td{padding:7px 6px;border-bottom:1px solid #f3e8ec;vertical-align:middle}
+.mbar{display:inline-block;width:90px;height:8px;background:#f0e1e6;border-radius:99px;overflow:hidden;vertical-align:middle;margin-right:6px}
+.mbar i{display:block;height:100%}
+@media(max-width:760px){.rtbl thead{display:none}.rtbl tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.rtbl td{display:inline-block;border:0;padding:3px 8px 3px 0}}
+@media print{header.top,nav.side,.tabs,.btn,.x{display:none!important}.layout{display:block}}
+</style>
+</head>
+<body>
+<div class="editbanner">✎ Edit mode is ON — click any dashed text to change it. Edits save in this browser; use ⤓ Download workbook to put them into your Excel file.</div>
+<header class="top">
+ <div class="brand"><div class="logo">♥</div><div><div class="t1">IM Rotation</div><div class="t2">Clinical Examination Study App</div></div></div>
+ <div class="tools">
+  <button class="btn sm" data-act="edit" id="editBtn">✎ Edit mode: Off</button>
+  <button class="btn sm" data-act="newAll" title="New MCQ sessions in every system — history is kept">↻ New session</button>
+  <button class="btn sm" data-act="export" title="Content + your logged answers, notes and report">⤓ Download workbook</button>
+  <button class="btn sm" data-act="import" title="Open a content.xlsx (or an old .json backup)">⤒ Open workbook</button>
+  <input type="file" id="importFile" accept=".xlsx,.json" hidden>
+ </div>
+</header>
+<div id="editsBanner"></div>
+<div class="layout">
+ <nav class="side" id="side"></nav>
+ <main id="main"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/exceljs.min.js"></script>
+<script>
+(function(){
+"use strict";
+var KEY="imStudyHosted_v2";
+var ORDER=[];
+var LET="ABCDE";
+var WHY=["","Knowledge gap","Reasoning","Technique","Careless"];
+var S=null, editMode=false, qForm=null, findQ="";
+var nb={sys:"all",ctx:null,q:"",rev:false,idx:0,flip:false,order:null};
+
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function uid(){return Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);}
+function empty(m){return '<div class="empty">'+m+'</div>';}
+
+/* ================= DATA LAYER: workbook ⇄ app ================= */
+// Where the content workbook lives. A relative path works on Netlify / GitHub Pages.
+// You can also use a full URL to a published .xlsx.
+var CONTENT_URL=(window.IM_CONTENT_URL||"content.xlsx");
+var C=null;            // parsed published workbook
+var BASE_BUF=null;     // raw bytes of the last loaded workbook (kept so downloads keep its formatting)
+var CONTENT_FIELDS=["short","name","exam","bank","kase","findings","checklist","hx"];
+var rep={sys:"all"};
+
+function userBlank(){return {ticks:{},notes:{},quizB:null,quizD:null,caseAns:{},caseStage:1,caseShown:{},checks:{},hxLog:[],hxAsked:{},hxMeta:{},hxDone:false,hxAns:{},hxShown:{},hxAdded:false};}
+function ensureUser(s){var b=userBlank();for(var k in b)if(s[k]===undefined)s[k]=b[k];}
+function str(v){return v==null?"":String(v);}
+function yes(v){return /^(y|yes|true|1)$/i.test(str(v).trim());}
+function qk(sys,qid){return sys+"|"+qid;}
+function hashStr(t){var h=5381;for(var i=0;i<t.length;i++){h=((h<<5)+h+t.charCodeAt(i))|0;}return (h>>>0).toString(16);}
+function cellText(v){
+  if(v==null)return "";
+  if(v instanceof Date)return v.toISOString().slice(0,10);
+  if(typeof v==="object"){
+    if(v.richText)return v.richText.map(function(r){return r.text;}).join("");
+    if(v.formula!==undefined||v.sharedFormula!==undefined)return cellText(v.result);
+    if(v.text!==undefined)return cellText(v.text);
+    if(v.error)return "";
+    return "";
+  }
+  return String(v);
+}
+function rowsOf(wb,name){
+  var ws=wb.getWorksheet(name);if(!ws)return [];
+  var hdr=[];ws.getRow(1).eachCell({includeEmpty:true},function(c,i){hdr[i]=cellText(c.value).trim();});
+  var out=[];
+  for(var r=2;r<=ws.rowCount;r++){
+    var row=ws.getRow(r),o={},any=false;
+    for(var i=1;i<hdr.length;i++){if(!hdr[i])continue;var t=cellText(row.getCell(i).value);o[hdr[i]]=t;if(t.trim()!=="")any=true;}
+    if(any)out.push(o);
+  }
+  return out;
+}
+function byOrder(a,b){return (+a.Order||0)-(+b.Order||0);}
+function contentOnly(order,systems,settings){
+  return {settings:settings,order:order,systems:order.map(function(id){var s=systems[id],o={id:id};CONTENT_FIELDS.forEach(function(f){o[f]=s[f];});return o;})};
+}
+function parseWorkbook(wb){
+  var out={settings:{},order:[],systems:{},notebook:[],attempts:[],hxScores:[],progress:[],skipped:0};
+  rowsOf(wb,"Settings").forEach(function(r){if(str(r.Setting).trim())out.settings[str(r.Setting).trim()]=str(r.Value).trim();});
+  var sys=rowsOf(wb,"Systems").filter(function(r){return str(r.SystemID).trim();}).sort(byOrder);
+  if(!sys.length)throw new Error("The workbook has no rows on the ‘Systems’ sheet.");
+  sys.forEach(function(r){var id=str(r.SystemID).trim();out.order.push(id);
+    out.systems[id]={id:id,short:str(r.ShortName)||id,name:str(r.FullName)||id,exam:[],bank:[],kase:{title:"Practice case",stages:[],questions:[]},findings:[],checklist:[],hx:{name:"",about:"",opening:"",topics:[],questions:[]}};});
+  function SY(r){return out.systems[str(r.SystemID).trim()];}
+  var secs={};
+  rowsOf(wb,"ExamSections").sort(byOrder).forEach(function(r){var s=SY(r);if(!s)return;
+    var sec={id:str(r.SectionID).trim()||uid(),title:str(r.Title),rule:str(r.SchoolRule),info:str(r.ReferenceBox),template:str(r.PresentationTemplate),items:[]};
+    s.exam.push(sec);secs[s.id+"|"+sec.id]=sec;});
+  rowsOf(wb,"ExamSteps").sort(byOrder).forEach(function(r){var s=SY(r);if(!s||!str(r.StepText).trim())return;var sid=str(r.SectionID).trim()||"other";
+    var sec=secs[s.id+"|"+sid];if(!sec){sec={id:sid,title:sid,rule:"",info:"",template:"",items:[]};s.exam.push(sec);secs[s.id+"|"+sid]=sec;}
+    sec.items.push({id:str(r.StepID).trim()||(sid+"_"+sec.items.length),text:str(r.StepText)});});
+  rowsOf(wb,"MCQs").forEach(function(r){var s=SY(r);if(!s||!str(r.Question).trim())return;
+    var o=[],a=-1,corr=str(r.Correct).trim().toUpperCase();
+    LET.split("").forEach(function(L){var t=str(r["Option"+L]).trim();if(t){if(L===corr)a=o.length;o.push(t);}});
+    if(o.length<2||a<0){out.skipped++;return;}
+    s.bank.push({id:str(r.QuestionID).trim()||("row"+hashStr(str(r.Question))),set:/^final/i.test(str(r.Set))?"Final":"Practice",topic:str(r.Topic).trim()||"General",q:str(r.Question),o:o,a:a,exp:str(r.Explanation),active:str(r.Active).trim()===""?true:yes(r.Active)});});
+  rowsOf(wb,"Cases").forEach(function(r){var s=SY(r);if(s&&str(r.CaseTitle))s.kase.title=str(r.CaseTitle);});
+  rowsOf(wb,"CaseStages").sort(byOrder).forEach(function(r){var s=SY(r);if(s)s.kase.stages.push({title:str(r.StageTitle),text:str(r.StageText)});});
+  rowsOf(wb,"CaseQuestions").sort(byOrder).forEach(function(r){var s=SY(r);if(s)s.kase.questions.push({id:str(r.QuestionID).trim()||uid(),q:str(r.Question),model:str(r.ModelAnswer)});});
+  rowsOf(wb,"Findings").forEach(function(r){var s=SY(r);if(s)s.findings.push({finding:str(r.Finding),suggests:str(r.WhatItSuggests),notes:str(r.Notes)});});
+  rowsOf(wb,"ReadinessChecklist").forEach(function(r){var s=SY(r);if(s&&str(r.ItemText).trim())s.checklist.push({id:str(r.ItemID).trim()||uid(),text:str(r.ItemText)});});
+  rowsOf(wb,"HxPatients").forEach(function(r){var s=SY(r);if(s){s.hx.name=str(r.PatientName);s.hx.about=str(r.Description);s.hx.opening=str(r.OpeningLine);}});
+  rowsOf(wb,"HxTopics").forEach(function(r){var s=SY(r);if(s&&str(r.PatientAnswer).trim())s.hx.topics.push({id:str(r.TopicID).trim()||uid(),cat:str(r.Category)||"Associated symptoms & red flags",label:str(r.ChecklistLabel)||str(r.TopicID),keys:str(r.Keywords),ans:str(r.PatientAnswer)});});
+  rowsOf(wb,"HxQuestions").forEach(function(r){var s=SY(r);if(s&&str(r.Question).trim())s.hx.questions.push({id:str(r.QuestionID).trim()||uid(),q:str(r.Question),model:str(r.ModelAnswer)});});
+  rowsOf(wb,"ErrorNotebook").forEach(function(r){out.notebook.push({id:str(r.EntryID).trim()||("nb"+hashStr(JSON.stringify(r))),system:str(r.SystemID).trim(),step:str(r.ExamStepOrTopic),did:str(r.WhatIDidOrAnswered),correct:str(r.Correct),whyType:str(r.WhyType),whyText:str(r.WhyDetails),rule:str(r.OneLineRule),created:str(r.Created)});});
+  rowsOf(wb,"Attempts").forEach(function(r){if(!str(r.AttemptID).trim())return;out.attempts.push({id:str(r.AttemptID).trim(),ts:str(r.Timestamp),sid:str(r.SessionID),sys:str(r.SystemID),set:str(r.Set),qid:str(r.QuestionID),topic:str(r.Topic),chosen:str(r.Chosen),correct:str(r.CorrectAnswer),result:str(r.Result),retry:str(r.Retry)||"No"});});
+  rowsOf(wb,"HistoryScores").forEach(function(r){if(!str(r.RecordID).trim())return;out.hxScores.push({id:str(r.RecordID).trim(),ts:str(r.Timestamp),sys:str(r.SystemID),patient:str(r.Patient),score:+r.Score||0,total:+r.Total||0,missed:str(r.Missed)});});
+  rowsOf(wb,"MyProgress").forEach(function(r){if(str(r.SystemID)&&str(r.Kind))out.progress.push({sys:str(r.SystemID).trim(),kind:str(r.Kind).trim(),key:str(r.Key),value:str(r.Value)});});
+  out.hash=hashStr(JSON.stringify(contentOnly(out.order,out.systems,out.settings)));
+  return out;
+}
+function loadWorkbookBuffer(buf){var wb=new ExcelJS.Workbook();return wb.xlsx.load(buf).then(function(){var c=parseWorkbook(wb);c.buf=buf;return c;});}
+function fetchWorkbook(url){
+  return fetch(url,{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status+" loading "+url);return r.arrayBuffer();}).then(loadWorkbookBuffer);
+}
+
+/* ---- apply / merge ---- */
+function applyContent(c){
+  S.settings=c.settings;S.order=c.order.slice();
+  c.order.forEach(function(id){
+    var cur=S.systems[id]||{id:id};var src=JSON.parse(JSON.stringify(c.systems[id]));
+    CONTENT_FIELDS.forEach(function(f){cur[f]=src[f];});cur.id=id;ensureUser(cur);S.systems[id]=cur;});
+  Object.keys(S.systems).forEach(function(id){if(c.order.indexOf(id)<0)delete S.systems[id];});
+  S.contentHash=c.hash;S.localEdits=false;S.staleEdits=false;ORDER=S.order;
+}
+function applyProgressRow(p,overwrite){
+  var s=S.systems[p.sys];
+  if(p.kind==="seen"){var k=qk(p.sys,p.key);if(overwrite||!S.seen[k])S.seen[k]=+p.value||0;return;}
+  if(!s)return;
+  var map={tick:"ticks",note:"notes",caseAnswer:"caseAns",check:"checks",hxAnswer:"hxAns"}[p.kind];if(!map)return;
+  var val=(p.kind==="tick"||p.kind==="check")?yes(p.value):p.value;
+  if(overwrite||!s[map][p.key])s[map][p.key]=val;
+}
+function mergeProgress(c,force){
+  if(!force&&!yes(c.settings.MergeProgressFromWorkbook||"Yes"))return;
+  var have={};S.log.forEach(function(a){have[a.id]=1;});
+  c.attempts.forEach(function(a){if(!have[a.id]){S.log.push(a);have[a.id]=1;}});
+  S.log.sort(function(a,b){return a.ts<b.ts?-1:a.ts>b.ts?1:0;});
+  var hn={};S.notebook.forEach(function(n){hn[n.id]=1;});
+  c.notebook.forEach(function(n){if(!hn[n.id]&&!S.deletedNB[n.id])S.notebook.push(n);});
+  var hs={};S.hxScores.forEach(function(x){hs[x.id]=1;});
+  c.hxScores.forEach(function(x){if(!hs[x.id])S.hxScores.push(x);});
+  c.progress.forEach(function(p){applyProgressRow(p,false);});
+}
+function computeLocalEdits(){
+  if(!S.order.length)return;
+  var h=hashStr(JSON.stringify(contentOnly(S.order,S.systems,S.settings)));
+  S.localEdits=!!(S.contentHash&&h!==S.contentHash);
+}
+function updateBanner(){
+  var b=$("#editsBanner");if(!b)return;
+  if(!S||!S.localEdits){b.style.display="none";return;}
+  b.style.display="flex";
+  b.innerHTML='<span>✎ You have content edits saved only in this browser'+(S.staleEdits?' — and the published workbook has changed since you made them':'')+'. Download the workbook and upload it to your repo to publish them.</span><span class="grow"></span><button class="btn sm primary" data-act="export">⤓ Download workbook</button>'+(C?'<button class="btn sm" data-act="discardEdits">Discard my edits</button>':'');
+}
+
+/* ---- sessions & rotation ---- */
+function setKey(k){return k==="quizB"?"Practice":"Final";}
+function perSession(k){var n=parseInt(S.settings[k==="quizB"?"PracticeQuestionsPerSession":"FinalQuestionsPerSession"],10);return n>0?n:(k==="quizB"?20:10);}
+function poolOf(s,k){return s.bank.filter(function(q){return q.set===setKey(k)&&q.active;});}
+function qStats(){var st={};S.log.forEach(function(a){if(a.retry==="Yes")return;var key=qk(a.sys,a.qid),x=st[key]||(st[key]={n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});return st;}
+function tStats(){var st={};S.log.forEach(function(a){if(a.retry==="Yes")return;var key=a.sys+"|"+a.topic,x=st[key]||(st[key]={n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});return st;}
+function newSession(s,k,mode){
+  var pool=poolOf(s,k),st=qStats(),ts=tStats(),n=perSession(k);
+  var scored=pool.map(function(q){var x=st[qk(s.id,q.id)]||{n:0,w:0},t=ts[s.id+"|"+q.topic]||{n:0,w:0};
+    return {q:q,seen:S.seen[qk(s.id,q.id)]||0,qr:x.n?x.w/x.n:0,qw:x.w,tr:t.n?t.w/t.n:0,r:Math.random()};});
+  var anyWrong=scored.some(function(x){return x.qw>0||x.tr>0;});
+  if(mode==="weak"&&anyWrong)scored.sort(function(a,b){return (b.qr-a.qr)||(b.tr-a.tr)||(b.qw-a.qw)||(a.seen-b.seen)||(a.r-b.r);});
+  else scored.sort(function(a,b){return (a.seen-b.seen)||(a.r-b.r);});
+  var pick=shuffle(scored.slice(0,n).map(function(x){return x.q;}));
+  var shuf=yes(S.settings.ShuffleOptions||"Yes"),perm={};
+  pick.forEach(function(q){var key=qk(s.id,q.id);S.seen[key]=(S.seen[key]||0)+1;var p=q.o.map(function(_,i){return i;});if(shuf)shuffle(p);perm[q.id]=p;});
+  s[k]={sid:uid(),mode:(mode==="weak"&&anyWrong)?"weak":"rotate",started:new Date().toISOString(),ids:pick.map(function(q){return q.id;}),perm:perm,ans:{},retry:null,added:{}};
+  return mode!=="weak"||anyWrong;
+}
+function validSession(s,k){var z=s[k];if(!z||!z.ids)return false;var ok=z.ids.every(function(id){return !!bankQ(s,id);});return ok&&(z.ids.length>0||poolOf(s,k).length===0);}
+function bankQ(s,id){for(var i=0;i<s.bank.length;i++)if(s.bank[i].id===id)return s.bank[i];return null;}
+function logAttempt(s,k,q,oi){
+  var z=s[k];var e={id:uid(),ts:new Date().toISOString(),sid:z.sid,sys:s.id,set:setKey(k),qid:q.id,topic:q.topic,chosen:LET[oi],correct:LET[q.a],result:oi===q.a?"Correct":"Wrong",retry:z.retry?"Yes":"No"};
+  S.log.push(e);postLog({type:"attempt",attempt:e,question:q.q,chosenText:q.o[oi],correctText:q.o[q.a]});
+}
+function postLog(payload){
+  var url=str(S.settings.LogEndpoint).trim();if(!/^https:\/\//.test(url))return;
+  try{fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});}catch(e){}
+}
+
+/* ---- boot ---- */
+function freshState(){return {v:2,ui:{sys:null,tab:"A"},order:[],settings:{},systems:{},notebook:[],log:[],hxScores:[],seen:{},deletedNB:{},contentHash:"",localEdits:false,staleEdits:false};}
+function loadLocal(){try{var raw=localStorage.getItem(KEY);var st=raw?JSON.parse(raw):null;return st&&st.v===2?st:null;}catch(e){return null;}}
+function boot(){
+  S=loadLocal()||freshState();
+  $("#main").innerHTML='<div class="empty" style="margin-top:40px">Loading workbook…</div>';
+  fetchWorkbook(CONTENT_URL).then(function(c){
+    C=c;BASE_BUF=c.buf;
+    if(S.localEdits&&S.order.length){S.settings=c.settings;S.staleEdits=(S.contentHash!==c.hash);ORDER=S.order;}
+    else applyContent(c);
+    mergeProgress(c);
+    if(c.skipped)toast("⚠ "+c.skipped+" MCQ row(s) skipped — each needs 2+ options and a Correct letter that matches one",true);
+    finishBoot();
+  }).catch(function(err){
+    C=null;
+    if(S.order.length){ORDER=S.order;finishBoot();toast("Couldn’t reach the workbook — using the copy saved in this browser",true);}
+    else showPicker(err);
+  });
+}
+function finishBoot(){
+  ORDER=S.order;
+  if(ORDER.indexOf(S.ui.sys)<0&&S.ui.sys!=="notebook"&&S.ui.sys!=="report")S.ui.sys=ORDER[0];
+  ORDER.forEach(function(id){var s=S.systems[id];ensureUser(s);["quizB","quizD"].forEach(function(k){if(!validSession(s,k))newSession(s,k,"rotate");});});
+  var title=S.settings.AppTitle||"IM Rotation";document.title=title+" – Study App";$(".t1").textContent=title;
+  save(true);render();
+}
+function showPicker(err){
+  $("#side").innerHTML="";
+  $("#main").innerHTML='<section class="card" style="max-width:640px;margin:40px auto;text-align:center"><h2>Open your study workbook</h2><p class="muted">Couldn’t load <b>'+esc(CONTENT_URL)+'</b> ('+esc(err&&err.message||err)+').</p><p class="muted small">If you opened index.html straight from your computer, browsers block it from reading files automatically — choose the workbook below instead. On your website it loads by itself.</p><div class="row center"><button class="btn primary" data-act="import">Choose content.xlsx…</button></div></section>';
+}
+function loadPicked(c,isReplace){
+  BASE_BUF=c.buf;
+  if(!C){C=c;applyContent(c);}
+  else{applyContent(c);S.contentHash=C.hash;}
+  mergeProgress(c,true);
+  ORDER.forEach(function(id){var s=S.systems[id];["quizB","quizD"].forEach(function(k){if(!validSession(s,k))newSession(s,k,"rotate");});});
+  finishBoot();toast("Workbook loaded ✓");
+}
+
+/* ---- export: workbook ---- */
+var GEN_ARGB="FFEEEEEE";
+function writeSheet(wb,name,headers,rows,generated,widths){
+  var ws=wb.getWorksheet(name),tmpl=[];
+  if(!ws){
+    ws=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:1}],properties:{tabColor:{argb:generated?"FF9E9E9E":"FFA8435F"}}});
+    var hr=ws.getRow(1);headers.forEach(function(h,i){var c=hr.getCell(i+1);c.value=h;c.font={name:"Arial",bold:true,color:{argb:"FFFFFFFF"},size:10};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFA8435F"}};c.alignment={vertical:"middle",wrapText:true};});
+    (widths||[]).forEach(function(w,i){ws.getColumn(i+1).width=w;});
+  }else{
+    var r2=ws.getRow(2);
+    for(var c=1;c<=headers.length;c++){var cell=r2.getCell(c);tmpl[c]={font:cell.font,alignment:cell.alignment,fill:cell.fill,numFmt:cell.numFmt};}
+    if(ws.rowCount>1)ws.spliceRows(2,ws.rowCount-1);
+    headers.forEach(function(h,i){ws.getRow(1).getCell(i+1).value=h;});
+  }
+  rows.forEach(function(vals,ri){var row=ws.getRow(ri+2);
+    vals.forEach(function(v,ci){var cell=row.getCell(ci+1),t=tmpl[ci+1];cell.value=(v===""||v==null)?null:v;
+      if(t&&t.font&&t.font.name){cell.font=t.font;if(t.alignment)cell.alignment=t.alignment;if(t.fill&&t.fill.type)cell.fill=t.fill;if(t.numFmt)cell.numFmt=t.numFmt;}
+      else{cell.font={name:"Arial",size:10};cell.alignment={vertical:"top",wrapText:true};if(generated)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:GEN_ARGB}};}
+    });});
+  ws.autoFilter={from:{row:1,column:1},to:{row:Math.max(1,rows.length+1),column:headers.length}};
+  return ws;
+}
+function contentSheets(){
+  var sh={};
+  sh.Systems=[["SystemID","Order","ShortName","FullName"],ORDER.map(function(id,i){var s=S.systems[id];return [id,i+1,s.short,s.name];}),[12,8,14,50]];
+  var sec=[],stp=[],mcq=[],cs=[],cst=[],cq=[],fd=[],ck=[],hp=[],ht=[],hq=[];
+  ORDER.forEach(function(id){var s=S.systems[id];
+    s.exam.forEach(function(x,i){sec.push([id,x.id,i+1,x.title,x.rule||"",x.info||"",x.template||""]);x.items.forEach(function(it,j){stp.push([id,x.id,it.id,j+1,it.text]);});});
+    s.bank.forEach(function(q){var o=[0,1,2,3,4].map(function(i){return q.o[i]||"";});mcq.push([q.id,id,q.set,q.topic,q.q].concat(o).concat([LET[q.a],q.exp,q.active?"Yes":"No"]));});
+    cs.push([id,s.kase.title]);
+    s.kase.stages.forEach(function(x,i){cst.push([id,i+1,x.title,x.text]);});
+    s.kase.questions.forEach(function(x,i){cq.push([id,x.id,i+1,x.q,x.model]);});
+    s.findings.forEach(function(f){fd.push([id,f.finding,f.suggests,f.notes]);});
+    s.checklist.forEach(function(c){ck.push([id,c.id,c.text]);});
+    hp.push([id,s.hx.name,s.hx.about,s.hx.opening]);
+    s.hx.topics.forEach(function(t){ht.push([id,t.id,t.cat,t.label,t.keys,t.ans]);});
+    (s.hx.questions||[]).forEach(function(q){hq.push([id,q.id,q.q,q.model]);});
+  });
+  sh.ExamSections=[["SystemID","SectionID","Order","Title","SchoolRule","ReferenceBox","PresentationTemplate"],sec,[10,12,7,34,50,60,70]];
+  sh.ExamSteps=[["SystemID","SectionID","StepID","Order","StepText"],stp,[10,12,12,7,90]];
+  sh.MCQs=[["QuestionID","SystemID","Set","Topic","Question","OptionA","OptionB","OptionC","OptionD","OptionE","Correct","Explanation","Active"],mcq,[10,9,9,20,55,28,28,28,28,28,8,60,7]];
+  sh.Cases=[["SystemID","CaseTitle"],cs,[10,70]];
+  sh.CaseStages=[["SystemID","Order","StageTitle","StageText"],cst,[10,7,24,100]];
+  sh.CaseQuestions=[["SystemID","QuestionID","Order","Question","ModelAnswer"],cq,[10,11,7,40,100]];
+  sh.Findings=[["SystemID","Finding","WhatItSuggests","Notes"],fd,[10,55,55,50]];
+  sh.ReadinessChecklist=[["SystemID","ItemID","ItemText"],ck,[10,12,70]];
+  sh.HxPatients=[["SystemID","PatientName","Description","OpeningLine"],hp,[10,26,50,60]];
+  sh.HxTopics=[["SystemID","TopicID","Category","ChecklistLabel","Keywords","PatientAnswer"],ht,[10,11,28,28,55,70]];
+  sh.HxQuestions=[["SystemID","QuestionID","Question","ModelAnswer"],hq,[10,11,40,100]];
+  return sh;
+}
+function progressRows(){
+  var rows=[];
+  ORDER.forEach(function(id){var s=S.systems[id];
+    Object.keys(s.ticks).forEach(function(k){if(s.ticks[k])rows.push([id,"tick",k,"Yes"]);});
+    Object.keys(s.notes).forEach(function(k){if(str(s.notes[k]).trim())rows.push([id,"note",k,s.notes[k]]);});
+    Object.keys(s.caseAns).forEach(function(k){if(str(s.caseAns[k]).trim())rows.push([id,"caseAnswer",k,s.caseAns[k]]);});
+    Object.keys(s.checks).forEach(function(k){if(s.checks[k])rows.push([id,"check",k,"Yes"]);});
+    Object.keys(s.hxAns).forEach(function(k){if(str(s.hxAns[k]).trim())rows.push([id,"hxAnswer",k,s.hxAns[k]]);});
+  });
+  Object.keys(S.seen).forEach(function(k){var p=k.split("|");rows.push([p[0],"seen",p.slice(1).join("|"),S.seen[k]]);});
+  return rows;
+}
+function exportWorkbook(){
+  if(typeof ExcelJS==="undefined"){toast("⚠ Excel library not loaded",true);return;}
+  toast("Building workbook…");
+  var wb=new ExcelJS.Workbook();
+  var p=BASE_BUF?wb.xlsx.load(BASE_BUF.slice(0)):Promise.resolve();
+  p.then(function(){
+    var fresh=!BASE_BUF;
+    if(fresh){
+      writeSheet(wb,"README",["IM Rotation Study App workbook"],[["Generated by the website on "+new Date().toISOString().slice(0,10)+". Pink tabs = content you edit; grey tabs = progress written by the site."]],false,[120]);
+      writeSheet(wb,"Settings",["Setting","Value","Notes"],Object.keys(S.settings).map(function(k){return [k,S.settings[k],""];}),false,[30,18,90]);
+    }
+    if(fresh||S.localEdits){var sh=contentSheets();Object.keys(sh).forEach(function(n){writeSheet(wb,n,sh[n][0],sh[n][1],false,sh[n][2]);});}
+    writeSheet(wb,"ErrorNotebook",["EntryID","SystemID","ExamStepOrTopic","WhatIDidOrAnswered","Correct","WhyType","WhyDetails","OneLineRule","Created"],
+      S.notebook.map(function(n){return [n.id,n.system,n.step,n.did,n.correct,n.whyType,n.whyText,n.rule,n.created||""];}),true,[10,9,26,40,40,14,30,32,12]);
+    writeSheet(wb,"Attempts",["AttemptID","Timestamp","SessionID","SystemID","Set","QuestionID","Topic","Chosen","CorrectAnswer","Result","Retry"],
+      S.log.map(function(a){return [a.id,a.ts,a.sid,a.sys,a.set,a.qid,a.topic,a.chosen,a.correct,a.result,a.retry];}),true,[12,22,12,9,9,10,24,8,12,9,7]);
+    writeSheet(wb,"HistoryScores",["RecordID","Timestamp","SystemID","Patient","Score","Total","Percent","Missed"],
+      S.hxScores.map(function(x){return [x.id,x.ts,x.sys,x.patient,x.score,x.total,x.total?Math.round(x.score/x.total*100)/100:0,x.missed];}),true,[12,22,9,24,7,7,9,80]);
+    writeSheet(wb,"MyProgress",["SystemID","Kind","Key","Value"],progressRows(),true,[10,14,16,80]);
+    // reports with live formulas (+ cached results so they show before recalculation)
+    var tp=[],seenT={},ts=tStats();
+    ORDER.forEach(function(id){S.systems[id].bank.forEach(function(q){var k=id+"|"+q.topic;if(!seenT[k]){seenT[k]=1;tp.push([id,q.topic]);}});});
+    S.log.forEach(function(a){var k=a.sys+"|"+a.topic;if(!seenT[k]){seenT[k]=1;tp.push([a.sys,a.topic]);}});
+    var rt=tp.map(function(t,i){var r=i+2,x=ts[t[0]+"|"+t[1]]||{n:0,w:0};
+      return [t[0],t[1],{formula:'COUNTIFS(Attempts!$D:$D,$A'+r+',Attempts!$G:$G,$B'+r+',Attempts!$K:$K,"No")',result:x.n},
+        {formula:'COUNTIFS(Attempts!$D:$D,$A'+r+',Attempts!$G:$G,$B'+r+',Attempts!$K:$K,"No",Attempts!$J:$J,"Correct")',result:x.n-x.w},
+        {formula:'C'+r+'-D'+r,result:x.w},{formula:'IF(C'+r+'=0,"",D'+r+'/C'+r+')',result:x.n?(x.n-x.w)/x.n:""}];});
+    var wsT=writeSheet(wb,"Report_ByTopic",["SystemID","Topic","Attempts","Correct","Wrong","Accuracy"],rt,true,[10,34,10,10,10,10]);
+    for(var i=2;i<=rt.length+1;i++)wsT.getCell("F"+i).numFmt="0%";
+    try{wsT.conditionalFormattings=[];
+      wsT.addConditionalFormatting({ref:"E2:E"+(rt.length+1),rules:[{type:"dataBar",priority:1,cfvo:[{type:"num",value:0},{type:"max"}],color:{argb:"FFC9607E"}}]});
+      wsT.addConditionalFormatting({ref:"F2:F"+(rt.length+1),rules:[{type:"colorScale",priority:2,cfvo:[{type:"num",value:0},{type:"num",value:0.7},{type:"num",value:1}],color:[{argb:"FFF8C9C9"},{argb:"FFFFF2CC"},{argb:"FFC8E6C9"}]}]});}catch(e){}
+    var ss={};S.log.forEach(function(a){if(a.retry==="Yes")return;var x=ss[a.sys]||(ss[a.sys]={n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});
+    var rs=ORDER.map(function(id,i){var r=i+2,x=ss[id]||{n:0,w:0},bank=S.systems[id].bank.filter(function(q){return q.active;}).length;
+      return [id,{formula:'IFERROR(INDEX(Systems!$D:$D,MATCH($A'+r+',Systems!$A:$A,0)),"")',result:S.systems[id].name},
+        {formula:'COUNTIFS(Attempts!$D:$D,$A'+r+',Attempts!$K:$K,"No")',result:x.n},
+        {formula:'COUNTIFS(Attempts!$D:$D,$A'+r+',Attempts!$K:$K,"No",Attempts!$J:$J,"Correct")',result:x.n-x.w},
+        {formula:'C'+r+'-D'+r,result:x.w},{formula:'IF(C'+r+'=0,"",D'+r+'/C'+r+')',result:x.n?(x.n-x.w)/x.n:""},
+        {formula:'COUNTIFS(MCQs!$B:$B,$A'+r+',MCQs!$M:$M,"Yes")',result:bank}];});
+    var t=ORDER.length+2,tot=S.log.filter(function(a){return a.retry!=="Yes";}),tc=tot.filter(function(a){return a.result==="Correct";}).length;
+    rs.push(["TOTAL","",{formula:"SUM(C2:C"+(t-1)+")",result:tot.length},{formula:"SUM(D2:D"+(t-1)+")",result:tc},{formula:"SUM(E2:E"+(t-1)+")",result:tot.length-tc},{formula:'IF(C'+t+'=0,"",D'+t+'/C'+t+')',result:tot.length?tc/tot.length:""},{formula:"SUM(G2:G"+(t-1)+")",result:ORDER.reduce(function(a,id){return a+S.systems[id].bank.filter(function(q){return q.active;}).length;},0)}]);
+    var wsS=writeSheet(wb,"Report_BySystem",["SystemID","System","Attempts","Correct","Wrong","Accuracy","ActiveQuestionsInBank"],rs,true,[10,40,10,10,10,10,14]);
+    for(var j=2;j<=t;j++)wsS.getCell("F"+j).numFmt="0%";
+    wsS.getRow(t).font={name:"Arial",size:10,bold:true};
+    wb.calcProperties=wb.calcProperties||{};wb.calcProperties.fullCalcOnLoad=true;
+    return wb.xlsx.writeBuffer();
+  }).then(function(buf){
+    download(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"content.xlsx");
+    toast("Workbook downloaded ✓ — upload it to your repo as content.xlsx to publish");
+  }).catch(function(e){console.error(e);toast("⚠ Couldn’t build the workbook: "+(e&&e.message||e),true);});
+}
+function download(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);}
+function csvCell(v){v=str(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function exportCSV(){
+  var head=["AttemptID","Timestamp","SessionID","SystemID","Set","QuestionID","Topic","Chosen","CorrectAnswer","Result","Retry"];
+  var lines=[head.join(",")].concat(S.log.map(function(a){return [a.id,a.ts,a.sid,a.sys,a.set,a.qid,a.topic,a.chosen,a.correct,a.result,a.retry].map(csvCell).join(",");}));
+  download(new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"}),"attempts.csv");toast("attempts.csv downloaded ✓");
+}
+function doImport(input){
+  var f=input.files&&input.files[0];if(!f)return;
+  var rd=new FileReader();
+  if(/\.json$/i.test(f.name)){
+    rd.onload=function(){try{var o=JSON.parse(rd.result),d=o.data||o;importLegacy(d);}catch(e){toast("⚠ Not a valid backup file",true);}input.value="";};
+    rd.readAsText(f);return;
+  }
+  rd.onload=function(){
+    var buf=rd.result;
+    loadWorkbookBuffer(buf).then(function(c){
+      if(S.order.length&&!confirm("Load “"+f.name+"”?\n\n• Its content (questions, steps, cases…) replaces what’s in this browser.\n• Its progress sheets are MERGED into your history (nothing is deleted)."))return;
+      loadPicked(c);
+    }).catch(function(e){toast("⚠ Couldn’t read that workbook: "+(e&&e.message||e),true);});
+    input.value="";
+  };
+  rd.readAsArrayBuffer(f);
+}
+function importLegacy(d){
+  if(!d||!d.systems){toast("⚠ Not a valid backup file",true);return;}
+  var n=0;
+  Object.keys(d.systems).forEach(function(id){var o=d.systems[id],s=S.systems[id];if(!s)return;
+    ["ticks","notes","caseAns","checks","hxAns"].forEach(function(f){var src=o[f]||{};Object.keys(src).forEach(function(k){if(src[k]&&!s[f][k]){s[f][k]=src[k];n++;}});});});
+  var hn={};S.notebook.forEach(function(x){hn[x.id]=1;});(d.notebook||[]).forEach(function(x){if(!hn[x.id]){S.notebook.push(x);n++;}});
+  save();render();toast("Imported "+n+" item(s) from the old app backup ✓");
+}
+
+/* ================= STORAGE ================= */
+var tSave=null,tToast=null;
+function save(quiet){
+  clearTimeout(tSave);if(!S||!S.order||!S.order.length)return;computeLocalEdits();updateBanner();
+  try{localStorage.setItem(KEY,JSON.stringify(S));if(!quiet)toast("Saved ✓");}
+  catch(e){toast("⚠ Couldn't save — browser storage unavailable. Use Export backup.",true);}
+}
+function saveSoon(){clearTimeout(tSave);tSave=setTimeout(save,350);}
+function toast(msg,warn){
+  var el=$("#toast");el.textContent=msg;el.classList.toggle("warn",!!warn);el.classList.add("show");
+  clearTimeout(tToast);tToast=setTimeout(function(){el.classList.remove("show");},warn?3800:1400);
+}
+function setPath(path,val){
+  var p=path.split("|"),o=S;
+  for(var i=0;i<p.length-1;i++){if(o[p[i]]==null)o[p[i]]={};o=o[p[i]];}
+  o[p[p.length-1]]=val;
+}
+
+/* ================= PROGRESS ================= */
+function prog(s){
+  var items=[];s.exam.forEach(function(x){items=items.concat(x.items);});
+  var t=items.length,d=items.filter(function(i){return s.ticks[i.id];}).length,qt=0,qc=0;
+  ["quizB","quizD"].forEach(function(k){var z=s[k];if(!z)return;z.ids.forEach(function(id){var q=bankQ(s,id);if(!q)return;qt++;if(z.ans[id]===q.a)qc++;});});
+  var parts=[];if(t)parts.push(d/t);if(qt)parts.push(qc/qt);
+  var pct=parts.length?Math.round(parts.reduce(function(a,b){return a+b;},0)/parts.length*100):0;
+  return {t:t,d:d,qt:qt,qc:qc,pct:pct};
+}
+function ptext(p){return p.pct+"% overall · Checklist "+p.d+"/"+p.t+" · This session’s MCQs correct "+p.qc+"/"+p.qt;}
+function updateProgress(){
+  ORDER.forEach(function(id){
+    var p=prog(S.systems[id]),b=$("#pb-"+id),m=$("#pm-"+id);
+    if(b)b.style.width=p.pct+"%";if(m)m.textContent=p.pct+"% · "+p.d+"/"+p.t+" steps · MCQ "+p.qc+"/"+p.qt;
+    if(id===S.ui.sys){var bm=$("#pbm"),mm=$("#pmm"),ec=$("#exCount");
+      if(bm)bm.style.width=p.pct+"%";if(mm)mm.textContent=ptext(p);if(ec)ec.textContent=p.d+"/"+p.t+" steps ticked";}
+  });
+}
+function sysShort(id){return S.systems[id]?S.systems[id].short:id;}
+
+/* ================= RENDER ================= */
+function render(){
+  renderSide();renderMain();
+  document.body.classList.toggle("editing",editMode);
+  document.querySelectorAll(".ed").forEach(function(el){el.contentEditable=editMode?"true":"false";});
+  $("#editBtn").textContent="✎ Edit mode: "+(editMode?"On":"Off");
+  $("#editBtn").classList.toggle("on",editMode);
+  autosizeAll(document);
+  var hl=$("#hxLog");if(hl)hl.scrollTop=hl.scrollHeight;
+}
+function renderSide(){
+  var h=ORDER.map(function(id,i){var s=S.systems[id],p=prog(s);
+    return '<button class="navbtn '+(S.ui.sys===id?"active":"")+'" data-act="nav" data-sys="'+id+'"><span class="nnum">'+(i+1)+'</span><span class="nname">'+esc(s.name)+'</span><span class="bar"><i id="pb-'+id+'" style="width:'+p.pct+'%"></i></span><span class="nmeta" id="pm-'+id+'">'+p.pct+'% · '+p.d+'/'+p.t+' steps · MCQ '+p.qc+'/'+p.qt+'</span></button>';}).join("");
+  h+='<button class="navbtn nbk '+(S.ui.sys==="report"?"active":"")+'" data-act="nav" data-sys="report"><span class="nname">📊 Report — weak areas</span><span class="nmeta">'+S.log.filter(function(a){return a.retry!=="Yes";}).length+' answers logged</span></button>';
+  h+='<button class="navbtn nbk '+(S.ui.sys==="notebook"?"active":"")+'" data-act="nav" data-sys="notebook"><span class="nname">📒 Error Notebook — all systems</span><span class="nmeta">'+S.notebook.length+' entries</span></button>';
+  $("#side").innerHTML=h;
+}
+function renderMain(){
+  var m=$("#main");
+  if(S.ui.sys==="report"){m.innerHTML=renderReport();return;}
+  if(S.ui.sys==="notebook"){
+    if(nb.ctx!=="all"){nb.ctx="all";nb.sys="all";nb.idx=0;nb.order=null;}
+    m.innerHTML='<div class="phead"><div class="eyebrow">All systems</div><h1>Error Notebook</h1><p class="muted small">One master table across every system. Filter by system, search, or switch to Revision mode for flashcards.</p></div>'+renderNotebook();
+    return;
+  }
+  var s=S.systems[S.ui.sys],p=prog(s);
+  var tabs=[["A","Exam Sequence"],["B","MCQs + Case"],["C","Findings → Diseases"],["D","Final Check"],["E","Error Notebook"],["F","History Practice"]];
+  var h='<div class="phead"><div class="eyebrow">System '+(ORDER.indexOf(s.id)+1)+' · Macleod\'s chapter order</div><h1 class="ed" data-path="systems|'+s.id+'|name">'+esc(s.name)+'</h1><div class="pwrap"><div class="bar big"><i id="pbm" style="width:'+p.pct+'%"></i></div><span id="pmm" class="muted small">'+ptext(p)+'</span></div></div>';
+  h+='<div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.ui.tab===t[0]?"active":"")+'" data-act="tab" data-tab="'+t[0]+'"><b>'+t[0]+'</b> '+t[1]+'</button>';}).join("")+'</div><div class="panel">';
+  switch(S.ui.tab){
+    case "B":h+=renderQuiz(s,"quizB","MCQs")+renderCase(s);break;
+    case "C":h+=renderFindings(s);break;
+    case "D":h+=renderFinal(s);break;
+    case "E":
+      if(nb.ctx!==s.id){nb.ctx=s.id;nb.sys=s.id;nb.idx=0;nb.order=null;}
+      h+='<div class="toolbar"><h2>Error Notebook</h2></div><p class="muted small" style="margin-top:-6px">This is the same master notebook as in the sidebar — filtered to '+esc(s.short)+'. Choose “All systems” to see everything.</p>'+renderNotebook();break;
+    case "F":h+=renderHx(s);break;
+    default:h+=renderExam(s);
+  }
+  m.innerHTML=h+'</div>';
+}
+
+/* ---- A: exam ---- */
+function renderExam(s){
+  var p=prog(s);
+  var h='<div class="toolbar"><span class="muted" id="exCount">'+p.d+'/'+p.t+' steps ticked</span><span class="grow"></span><button class="btn sm edit-only" data-act="addSec">+ Add heading</button><button class="btn sm" data-act="resetTicks">↺ Reset ticks</button></div>';
+  if(!s.exam.length)h+=empty("No headings yet. Turn on <b>Edit mode</b> to add headings and steps.");
+  if(s.id!=="cvs"&&s.exam.length===1&&!s.exam[0].items.length&&!editMode)h+=empty("This system is a placeholder. Turn on <b>✎ Edit mode</b> (top bar) to rename headings and add steps.");
+  s.exam.forEach(function(sc,si){
+    var P="systems|"+s.id+"|exam|"+si;
+    h+='<section class="card"><div class="cardhead"><h3 class="ed" data-path="'+P+'|title">'+esc(sc.title)+'</h3><button class="btn sm danger edit-only" data-act="delSec" data-i="'+si+'">Delete heading</button></div>';
+    if(sc.rule||editMode)h+='<div class="rule"><div class="rlabel">★ My school\'s rule</div><div class="ed" data-ph="(optional) add a school rule…" data-path="'+P+'|rule">'+esc(sc.rule||"")+'</div></div>';
+    h+='<div class="chks">'+sc.items.map(function(it,ii){var on=!!s.ticks[it.id];
+      return '<div class="chk '+(on?"done":"")+'"><input type="checkbox" id="t-'+it.id+'" data-bind="systems|'+s.id+'|ticks|'+it.id+'" '+(on?"checked":"")+'><span class="ed txt" data-toggle="t-'+it.id+'" data-path="'+P+'|items|'+ii+'|text">'+esc(it.text)+'</span><button class="x edit-only" data-act="delItem" data-i="'+si+'" data-j="'+ii+'" title="Delete step">✕</button></div>';}).join("")+'</div>';
+    h+='<button class="btn sm ghost edit-only" data-act="addItem" data-i="'+si+'">+ Add step</button>';
+    if(sc.info||editMode)h+='<div class="info"><div class="ed" data-ph="(optional) add a reference box…" data-path="'+P+'|info">'+esc(sc.info||"")+'</div></div>';
+    if(sc.template||editMode)h+='<div class="template"><div class="rlabel">Model presentation template</div><div class="ed" data-ph="(optional) add a template…" data-path="'+P+'|template">'+esc(sc.template||"")+'</div></div>';
+    h+='<label class="nlabel">My notes</label><textarea class="auto notes" data-bind="systems|'+s.id+'|notes|'+sc.id+'" placeholder="Type your notes for this step…">'+esc(s.notes[sc.id]||"")+'</textarea></section>';
+  });
+  return h;
+}
+
+/* ---- MCQ engine (B & D) ---- */
+/* ---- MCQ engine (B & D): sessions drawn from the bank ---- */
+function quizList(s,qz){var ids=qz.retry||qz.ids;return ids.map(function(id){return bankQ(s,id);}).filter(Boolean);}
+function renderQuiz(s,key,title){
+  var qz=s[key],list=quizList(s,qz),pool=poolOf(s,key).length;
+  var answered=list.filter(function(q){return qz.ans[q.id]!==undefined;});
+  var correct=answered.filter(function(q){return qz.ans[q.id]===q.a;});
+  var h='<div class="toolbar"><h2>'+title+'</h2><span class="grow"></span><button class="btn sm" data-act="newQ" data-k="'+key+'">+ Add MCQ</button><button class="btn sm" data-act="weakSession" data-k="'+key+'" title="Questions and topics you get wrong most">🎯 Weak-topics session</button><button class="btn sm primary" data-act="newSession" data-k="'+key+'">↻ New session</button></div>';
+  h+='<div class="scorebar">'+(qz.mode==="weak"?'<span class="chip">🎯 Weak-topics session</span>':'')+(qz.retry?'<span class="chip">Retry mode · '+list.length+' question(s)</span>':'')+'<span>Answered <b>'+answered.length+'/'+list.length+'</b> · Correct <b>'+correct.length+'</b></span><span class="muted">· showing '+qz.ids.length+' of '+pool+' in the bank'+(pool>qz.ids.length?' (rotates each session)':'')+'</span>'+(qz.retry?'<button class="btn sm" data-act="showAll" data-k="'+key+'">Show whole session</button>':'')+'</div>';
+  if(qForm&&qForm.sys===s.id&&qForm.key===key&&!qForm.id)h+=renderQForm(null);
+  if(!list.length)h+=empty(pool?"No questions in this session — click <b>↻ New session</b>.":"No "+setKey(key)+" MCQs in the bank yet — add rows to the <b>MCQs</b> sheet (Set = "+setKey(key)+") or click <b>+ Add MCQ</b>.");
+  list.forEach(function(q,n){
+    if(qForm&&qForm.sys===s.id&&qForm.key===key&&qForm.id===q.id)h+=renderQForm(q);
+    else h+=renderQ(qz,key,q,n);
+  });
+  if(list.length&&answered.length===list.length){
+    var wrong=list.length-correct.length,pct=Math.round(correct.length/list.length*100);
+    h+='<div class="card final"><div class="rlabel">'+(qz.retry?"Retry score":"Session score")+'</div><div class="big">'+correct.length+'/'+list.length+' <small>('+pct+'%)</small></div><div class="muted">'+(pct>=80?"Excellent — exam ready.":pct>=60?"Good — review the misses and log them.":"Keep going — add the misses to your Error Notebook.")+' Every answer has been logged to your report.</div><div class="row">'+(wrong?'<button class="btn" data-act="retryWrong" data-k="'+key+'">Retry wrong questions ('+wrong+')</button>':'')+'<button class="btn primary" data-act="newSession" data-k="'+key+'">↻ New session</button><button class="btn" data-act="weakSession" data-k="'+key+'">🎯 Weak-topics session</button></div></div>';
+  }
+  return h;
+}
+function renderQ(qz,key,q,n){
+  var ch=qz.ans[q.id],done=ch!==undefined,perm=qz.perm&&qz.perm[q.id]&&qz.perm[q.id].length===q.o.length?qz.perm[q.id]:q.o.map(function(_,i){return i;});
+  var h='<div class="card q" id="q-'+q.id+'"><div class="qhead"><span class="qn">Q'+(n+1)+'</span><span class="chip">'+esc(q.topic||"General")+'</span><span class="grow"></span><button class="x" data-act="editQ" data-k="'+key+'" data-id="'+q.id+'" title="Edit question">✎</button><button class="x" data-act="delQ" data-k="'+key+'" data-id="'+q.id+'" title="Delete question">🗑</button></div><p class="qtext">'+esc(q.q)+'</p><div class="opts">';
+  perm.forEach(function(oi,pos){var c="";if(done){if(oi===q.a)c="correct";else if(oi===ch)c="wrong";}
+    h+='<button class="opt '+c+'" '+(done?"disabled":"")+' data-act="ans" data-k="'+key+'" data-id="'+q.id+'" data-o="'+oi+'"><span class="L">'+LET[pos]+'</span><span>'+esc(q.o[oi])+'</span></button>';});
+  h+='</div>';
+  if(done){var ok=ch===q.a;
+    h+='<div class="fb '+(ok?"ok":"no")+'"><b>'+(ok?"✓ Correct":"✗ Incorrect — answer: "+LET[perm.indexOf(q.a)])+'</b><div>'+esc(q.exp)+'</div>'+(ok?"":(qz.added[q.id]?'<div class="addednote">✓ Added to Error Notebook</div>':'<button class="btn sm primary" data-act="toNB" data-k="'+key+'" data-id="'+q.id+'">+ Add to Error Notebook</button>'))+'</div>';}
+  return h+'</div>';
+}
+function renderQForm(q){
+  q=q||{topic:"",q:"",o:[],a:0,exp:""};
+  var h='<div class="card qform" id="qform"><h3>'+(q.id?"Edit MCQ":"New MCQ")+'</h3><p class="muted small" style="margin:4px 0 0">Saved in this browser as a content edit — use <b>Download workbook</b> to put it in your Excel file.</p><label>Topic</label><input type="text" id="f-topic" value="'+esc(q.topic)+'" placeholder="e.g. Heart failure"><label>Question</label><textarea id="f-q">'+esc(q.q)+'</textarea>';
+  for(var i=0;i<5;i++)h+='<label>Option '+LET[i]+(i>1?' (optional)':'')+'</label><input type="text" id="f-o'+i+'" value="'+esc(q.o[i]||"")+'">';
+  h+='<label>Correct answer</label><select id="f-a">'+[0,1,2,3,4].map(function(i){return '<option value="'+i+'" '+(q.a===i?"selected":"")+'>'+LET[i]+'</option>';}).join("")+'</select><label>Explanation</label><textarea id="f-exp">'+esc(q.exp)+'</textarea><div class="row"><button class="btn primary" data-act="saveQ">Save MCQ</button><button class="btn" data-act="cancelQ">Cancel</button></div></div>';
+  return h;
+}
+
+/* ---- Report ---- */
+function mbar(p){var c=p>=0.8?"#2f7d5a":p>=0.6?"#c9a227":"#b83a3a";return '<span class="mbar"><i style="width:'+Math.round(p*100)+'%;background:'+c+'"></i></span><span class="small">'+Math.round(p*100)+'%</span>';}
+function renderReport(){
+  var f=rep.sys,att=S.log.filter(function(a){return a.retry!=="Yes"&&(f==="all"||a.sys===f);});
+  var cor=att.filter(function(a){return a.result==="Correct";}).length,acc=att.length?cor/att.length:0;
+  var sessions={};att.forEach(function(a){var x=sessions[a.sid]||(sessions[a.sid]={sid:a.sid,sys:a.sys,set:a.set,ts:a.ts,n:0,c:0});x.n++;if(a.result==="Correct")x.c++;if(a.ts<x.ts)x.ts=a.ts;});
+  var sl=Object.keys(sessions).map(function(k){return sessions[k];}).sort(function(a,b){return a.ts<b.ts?1:-1;});
+  var bank=ORDER.filter(function(id){return f==="all"||id===f;}).reduce(function(n,id){return n+S.systems[id].bank.filter(function(q){return q.active;}).length;},0);
+  var h='<div class="phead"><div class="eyebrow">Progress</div><h1>Report</h1><p class="muted small">Built from every logged answer (first attempts only — retries are excluded). Download the workbook to get the same report as live Excel formulas.</p></div>';
+  h+='<div class="toolbar"><select class="nsel" data-act-input="repSys"><option value="all">All systems</option>'+ORDER.map(function(id){return '<option value="'+id+'" '+(f===id?"selected":"")+'>'+esc(sysShort(id))+'</option>';}).join("")+'</select><span class="grow"></span><button class="btn sm" data-act="csv">⤓ Attempts CSV</button><button class="btn sm primary" data-act="export">⤓ Download workbook</button></div>';
+  h+='<div class="kpis"><div class="card kpi"><b>'+att.length+'</b><span>questions answered</span></div><div class="card kpi"><b>'+(att.length?Math.round(acc*100)+'%':'–')+'</b><span>accuracy</span></div><div class="card kpi"><b>'+sl.length+'</b><span>sessions</span></div><div class="card kpi"><b>'+bank+'</b><span>questions in bank</span></div></div>';
+  if(!att.length)return h+empty("No answers logged yet. Do a few MCQ sessions and your weakest areas will show up here.");
+  if(f==="all"){
+    h+='<section class="card"><h3>By system</h3><table class="rtbl"><thead><tr><th>System</th><th>Answered</th><th>Wrong</th><th>Accuracy</th><th></th></tr></thead><tbody>'+ORDER.map(function(id){var a=att.filter(function(x){return x.sys===id;}),w=a.filter(function(x){return x.result!=="Correct";}).length;
+      return '<tr><td>'+esc(S.systems[id].name)+'</td><td>'+a.length+'</td><td>'+w+'</td><td>'+(a.length?mbar((a.length-w)/a.length):'<span class="muted small">–</span>')+'</td><td>'+(w?'<button class="btn sm" data-act="repWeak" data-sys="'+id+'">🎯 Practise</button>':'')+'</td></tr>';}).join("")+'</tbody></table></section>';
+  }
+  var tp={};att.forEach(function(a){var k=a.sys+"|"+a.topic,x=tp[k]||(tp[k]={sys:a.sys,topic:a.topic,n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});
+  var tl=Object.keys(tp).map(function(k){return tp[k];}).filter(function(x){return x.w>0;}).sort(function(a,b){return (b.w-a.w)||((a.n-a.w)/a.n-(b.n-b.w)/b.n);}).slice(0,15);
+  h+='<section class="card"><h3>Weakest topics <span class="muted small">(most wrong answers)</span></h3>'+(tl.length?'<table class="rtbl"><thead><tr><th>Topic</th><th>System</th><th>Answered</th><th>Wrong</th><th>Accuracy</th></tr></thead><tbody>'+tl.map(function(x){return '<tr><td>'+esc(x.topic)+'</td><td>'+esc(sysShort(x.sys))+'</td><td>'+x.n+'</td><td><b>'+x.w+'</b></td><td>'+mbar((x.n-x.w)/x.n)+'</td></tr>';}).join("")+'</tbody></table>':'<p class="muted">No wrong answers yet 🎉</p>')+'</section>';
+  var qs={};att.forEach(function(a){var k=a.sys+"|"+a.qid,x=qs[k]||(qs[k]={sys:a.sys,qid:a.qid,topic:a.topic,n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});
+  var ql=Object.keys(qs).map(function(k){return qs[k];}).filter(function(x){return x.w>0;}).sort(function(a,b){return (b.w-a.w)||(b.n-a.n);}).slice(0,10);
+  if(ql.length)h+='<section class="card"><h3>Most-missed questions</h3><table class="rtbl"><thead><tr><th>Question</th><th>Topic</th><th>Wrong / answered</th></tr></thead><tbody>'+ql.map(function(x){var s=S.systems[x.sys],q=s&&bankQ(s,x.qid);return '<tr><td>'+esc(q?q.q:x.qid)+'</td><td>'+esc(x.topic)+' <span class="muted small">· '+esc(sysShort(x.sys))+'</span></td><td><b>'+x.w+'</b> / '+x.n+'</td></tr>';}).join("")+'</tbody></table></section>';
+  h+='<section class="card"><h3>Recent sessions</h3><table class="rtbl"><thead><tr><th>Date</th><th>System</th><th>Set</th><th>Score</th><th>Accuracy</th></tr></thead><tbody>'+sl.slice(0,12).map(function(x){return '<tr><td>'+esc(String(x.ts).slice(0,16).replace("T"," "))+'</td><td>'+esc(sysShort(x.sys))+'</td><td>'+esc(x.set)+'</td><td>'+x.c+'/'+x.n+'</td><td>'+mbar(x.c/x.n)+'</td></tr>';}).join("")+'</tbody></table></section>';
+  var hx=S.hxScores.filter(function(x){return f==="all"||x.sys===f;}).slice(-10).reverse();
+  if(hx.length)h+='<section class="card"><h3>History-taking practice</h3><table class="rtbl"><thead><tr><th>Date</th><th>Patient</th><th>Score</th><th>Missed</th></tr></thead><tbody>'+hx.map(function(x){return '<tr><td>'+esc(String(x.ts).slice(0,10))+'</td><td>'+esc(x.patient)+' <span class="muted small">· '+esc(sysShort(x.sys))+'</span></td><td>'+mbar(x.total?x.score/x.total:0)+'</td><td class="small muted">'+esc(x.missed)+'</td></tr>';}).join("")+'</tbody></table></section>';
+  return h;
+}
+
+/* ---- case ---- */
+function renderCase(s){
+  var k=s.kase,P="systems|"+s.id+"|kase";
+  var shown=editMode?k.stages.length:Math.min(s.caseStage||1,k.stages.length);
+  var h='<div class="toolbar" style="margin-top:28px"><h2>Practice case</h2><span class="grow"></span><button class="btn sm" data-act="restartCase">↺ Restart case</button></div><section class="card"><h3 class="ed" data-path="'+P+'|title">'+esc(k.title)+'</h3>';
+  if(!k.stages.length&&!editMode)h+='<p class="muted">No case yet — turn on <b>Edit mode</b> to add stages and questions.</p>';
+  k.stages.slice(0,shown).forEach(function(st,i){
+    h+='<div class="stage"><div class="stagehead"><span class="snum">'+(i+1)+'</span><h4 class="ed" data-path="'+P+'|stages|'+i+'|title">'+esc(st.title)+'</h4><button class="x edit-only" data-act="delStage" data-i="'+i+'" title="Delete stage">✕</button></div><div class="ed stxt" data-path="'+P+'|stages|'+i+'|text">'+esc(st.text)+'</div></div>';
+  });
+  h+='<button class="btn sm ghost edit-only" data-act="addStage">+ Add stage</button>';
+  if(shown<k.stages.length)h+='<div class="row"><button class="btn primary" data-act="nextStage">Next: '+esc(k.stages[shown].title)+' ▸</button></div>';
+  else if(k.questions.length||editMode){
+    h+='<div class="stage"><div class="stagehead"><span class="snum">?</span><h4>Questions</h4></div>';
+    k.questions.forEach(function(cq,i){var open=s.caseShown[cq.id];
+      h+='<div class="cq"><div class="cqhead"><b class="ed" data-path="'+P+'|questions|'+i+'|q">'+esc(cq.q)+'</b><button class="x edit-only" data-act="delCaseQ" data-i="'+i+'" title="Delete question">✕</button></div><textarea class="auto" data-bind="systems|'+s.id+'|caseAns|'+cq.id+'" placeholder="Type your answer before revealing…">'+esc(s.caseAns[cq.id]||"")+'</textarea><button class="btn sm" data-act="reveal" data-id="'+cq.id+'">'+(open?"Hide":"Reveal")+' model answer</button>'+((open||editMode)?'<div class="model"><div class="rlabel">Model answer</div><div class="ed" data-path="'+P+'|questions|'+i+'|model">'+esc(cq.model)+'</div></div>':'')+'</div>';});
+    h+='<button class="btn sm ghost edit-only" data-act="addCaseQ">+ Add question</button></div>';
+  }
+  return h+'</section>';
+}
+
+/* ---- C: findings ---- */
+function renderFindings(s){
+  return '<div class="toolbar"><h2>Findings → Diseases</h2><span class="grow"></span><input type="search" class="search" placeholder="Search findings…" data-act-input="findSearch" value="'+esc(findQ)+'"><button class="btn sm primary" data-act="addFind">+ Add row</button></div><div class="card tcard"><table class="tbl ftbl"><thead><tr><th>Finding</th><th>What it suggests</th><th>Notes</th><th></th></tr></thead><tbody id="fBody">'+findRows(s)+'</tbody></table></div>';
+}
+function findRows(s){
+  var q=findQ.toLowerCase();
+  var rows=s.findings.map(function(f,i){return {f:f,i:i};}).filter(function(x){return !q||(x.f.finding+" "+x.f.suggests+" "+x.f.notes).toLowerCase().indexOf(q)>=0;});
+  if(!rows.length)return '<tr><td colspan="4" class="muted" style="padding:16px">'+(q?"No rows match.":"No rows yet — click + Add row.")+'</td></tr>';
+  return rows.map(function(x){var f=x.f,P="systems|"+s.id+"|findings|"+x.i;
+    return '<tr><td data-label="Finding"><textarea class="auto" rows="1" data-bind="'+P+'|finding">'+esc(f.finding)+'</textarea></td><td data-label="What it suggests"><textarea class="auto" rows="1" data-bind="'+P+'|suggests">'+esc(f.suggests)+'</textarea></td><td data-label="Notes"><textarea class="auto" rows="1" data-bind="'+P+'|notes" placeholder="My notes…">'+esc(f.notes)+'</textarea></td><td class="tdx"><button class="x" data-act="delFind" data-i="'+x.i+'" title="Delete row">🗑</button></td></tr>';}).join("");
+}
+
+/* ---- D: final ---- */
+function renderFinal(s){
+  var h=renderQuiz(s,"quizD","Final Check — mixed MCQs");
+  h+='<div class="toolbar" style="margin-top:28px"><h2>Readiness checklist</h2><span class="grow"></span><button class="btn sm edit-only" data-act="addCheck">+ Add item</button></div><section class="card"><div class="chks">'+s.checklist.map(function(c,i){var on=!!s.checks[c.id];
+    return '<div class="chk '+(on?"done":"")+'"><input type="checkbox" id="c-'+c.id+'" data-bind="systems|'+s.id+'|checks|'+c.id+'" '+(on?"checked":"")+'><span class="ed txt" data-toggle="c-'+c.id+'" data-path="systems|'+s.id+'|checklist|'+i+'|text">'+esc(c.text)+'</span><button class="x edit-only" data-act="delCheck" data-i="'+i+'" title="Delete item">✕</button></div>';}).join("")+'</div></section>';
+  return h;
+}
+
+/* ---- E: notebook ---- */
+function nbFiltered(){
+  var q=nb.q.toLowerCase();
+  return S.notebook.map(function(r,i){return {r:r,i:i};}).filter(function(x){var r=x.r;
+    return (nb.sys==="all"||r.system===nb.sys)&&(!q||[r.step,r.did,r.correct,r.whyType,r.whyText,r.rule,sysShort(r.system)].join(" ").toLowerCase().indexOf(q)>=0);});
+}
+function renderNotebook(){
+  var h='<div class="toolbar"><select class="nsel" data-act-input="nbSys"><option value="all">All systems</option>'+ORDER.map(function(id){return '<option value="'+id+'" '+(nb.sys===id?"selected":"")+'>'+esc(sysShort(id))+'</option>';}).join("")+'</select><input type="search" class="search" placeholder="Search keyword…" data-act-input="nbSearch" value="'+esc(nb.q)+'"><span class="grow"></span><button class="btn sm '+(nb.rev?"on":"")+'" data-act="nbRev">'+(nb.rev?"◀ Back to table":"🃏 Revision mode")+'</button>'+(nb.rev?"":'<button class="btn sm primary" data-act="nbAdd">+ Add row</button>')+'</div>';
+  if(nb.rev)return h+'<div id="nbArea">'+renderFlash()+'</div>';
+  return h+'<div class="card tcard"><div class="tblwrap"><table class="tbl nbt"><thead><tr><th>System</th><th>Exam step or topic</th><th>What I did or answered</th><th>Correct</th><th>Why I got it wrong</th><th>One-line rule</th><th></th></tr></thead><tbody id="nbBody">'+nbRows()+'</tbody></table></div></div>';
+}
+function nbRows(){
+  var rows=nbFiltered();
+  if(!rows.length)return '<tr><td colspan="7" class="muted" style="padding:16px">'+(nb.q||nb.sys!=="all"?"No entries match this filter.":"No entries yet.")+'</td></tr>';
+  return rows.map(function(x){var r=x.r,P="notebook|"+x.i;
+    return '<tr><td data-label="System"><select data-bind="'+P+'|system">'+ORDER.map(function(id){return '<option value="'+id+'" '+(r.system===id?"selected":"")+'>'+esc(sysShort(id))+'</option>';}).join("")+'</select></td>'+
+    '<td data-label="Exam step or topic"><textarea class="auto" rows="1" data-bind="'+P+'|step">'+esc(r.step)+'</textarea></td>'+
+    '<td data-label="What I did or answered"><textarea class="auto" rows="1" data-bind="'+P+'|did">'+esc(r.did)+'</textarea></td>'+
+    '<td data-label="Correct"><textarea class="auto" rows="1" data-bind="'+P+'|correct">'+esc(r.correct)+'</textarea></td>'+
+    '<td data-label="Why I got it wrong"><select data-bind="'+P+'|whyType">'+WHY.map(function(w){return '<option value="'+w+'" '+((r.whyType||"")===w?"selected":"")+'>'+(w||"— choose —")+'</option>';}).join("")+'</select><textarea class="auto" rows="1" data-bind="'+P+'|whyText" placeholder="Details…">'+esc(r.whyText)+'</textarea></td>'+
+    '<td data-label="One-line rule"><textarea class="auto" rows="1" data-bind="'+P+'|rule" placeholder="e.g. Thrill = grade 4+">'+esc(r.rule)+'</textarea></td>'+
+    '<td class="tdx"><button class="x" data-act="nbDel" data-i="'+x.i+'" title="Delete row">🗑</button></td></tr>';}).join("");
+}
+function flashRows(){
+  var rows=nbFiltered().map(function(x){return x.r;}).filter(function(r){return (r.step||"").trim()||(r.rule||"").trim();});
+  if(nb.order){var m={};rows.forEach(function(r){m[r.id]=r;});var o=nb.order.map(function(id){return m[id];}).filter(Boolean);if(o.length===rows.length)rows=o;}
+  return rows;
+}
+function renderFlash(){
+  var rows=flashRows();
+  if(!rows.length)return empty("No entries to revise for this filter.");
+  if(nb.idx>=rows.length)nb.idx=0;
+  var r=rows[nb.idx];
+  return '<div class="flash '+(nb.flip?"back":"")+'" data-act="nbFlip"><span class="chip">'+esc(sysShort(r.system))+'</span><div class="fl-label">'+(nb.flip?"One-line rule":"Exam step or topic")+'</div><div class="fl-text">'+esc(nb.flip?(r.rule||"(no rule written yet)"):(r.step||"(no topic)"))+'</div><div class="muted small">'+(nb.flip?"Tap to see the step again":"Tap to reveal the rule")+'</div></div><div class="row center"><button class="btn" data-act="nbPrev">◀ Prev</button><span class="muted">'+(nb.idx+1)+' / '+rows.length+'</span><button class="btn" data-act="nbNext">Next ▶</button><button class="btn" data-act="nbShuffle">🔀 Shuffle</button></div>';
+}
+
+/* ================= HELPERS ================= */
+function autosize(el){if(!el.offsetParent&&el.offsetParent!==undefined&&el.getClientRects().length===0)return;el.style.height="auto";el.style.height=(el.scrollHeight+2)+"px";}
+function autosizeAll(root){root.querySelectorAll("textarea.auto").forEach(autosize);}
+function rerenderKeepScroll(){var y=window.scrollY;renderMain();renderSide();document.body.classList.toggle("editing",editMode);document.querySelectorAll(".ed").forEach(function(el){el.contentEditable=editMode?"true":"false";});autosizeAll(document);var hl=$("#hxLog");if(hl)hl.scrollTop=hl.scrollHeight;window.scrollTo(0,y);}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ================= EVENTS ================= */
+document.addEventListener("click",function(e){
+  var tg=e.target.closest("[data-toggle]");
+  if(tg&&!editMode&&!e.target.closest("[data-act]")){
+    var cb=document.getElementById(tg.dataset.toggle);
+    if(cb){cb.checked=!cb.checked;cb.dispatchEvent(new Event("change",{bubbles:true}));}
+    return;
+  }
+  var b=e.target.closest("[data-act]");if(!b)return;
+  var a=b.dataset.act,d=b.dataset,s=S.systems[S.ui.sys],qz=d.k&&s?s[d.k]:null,q,i;
+  switch(a){
+    case "nav":S.ui.sys=d.sys;qForm=null;nb.rev=false;findQ="";save();render();window.scrollTo(0,0);break;
+    case "tab":S.ui.tab=d.tab;qForm=null;nb.rev=false;save();render();break;
+    case "edit":editMode=!editMode;render();toast(editMode?"Edit mode on — click dashed text to edit":"Edit mode off");break;
+    case "export":exportWorkbook();break;
+    case "csv":exportCSV();break;
+    case "discardEdits":if(C&&confirm("Discard your local content edits and reload the published workbook? (Your answers/progress are kept.)")){applyContent(C);finishBoot();}break;
+    case "repWeak":S.ui.sys=d.sys;S.ui.tab="B";var ws_=S.systems[d.sys];newSession(ws_,"quizB","weak");save();render();window.scrollTo(0,0);break;
+    case "newAll":if(!confirm("Start new MCQ sessions in every system? Current answers are cleared from view — your logged history is kept."))return;ORDER.forEach(function(id){newSession(S.systems[id],"quizB","rotate");newSession(S.systems[id],"quizD","rotate");});save();render();toast("New sessions started ✓");break;
+    case "import":$("#importFile").click();break;
+    case "resetTicks":if(confirm("Untick all examination steps for "+s.short+"?")){s.ticks={};save();rerenderKeepScroll();}break;
+    case "addSec":s.exam.push({id:uid(),title:(s.exam.length+1)+". New heading",items:[],rule:"",info:"",template:""});save();rerenderKeepScroll();break;
+    case "delSec":if(confirm("Delete this heading and its steps?")){s.exam.splice(+d.i,1);save();rerenderKeepScroll();}break;
+    case "addItem":s.exam[+d.i].items.push({id:uid(),text:"New step"});save();rerenderKeepScroll();break;
+    case "delItem":s.exam[+d.i].items.splice(+d.j,1);save();rerenderKeepScroll();break;
+    case "ans":if(qz.ans[d.id]!==undefined)return;q=bankQ(s,d.id);if(!q)return;qz.ans[d.id]=+d.o;logAttempt(s,d.k,q,+d.o);save();rerenderKeepScroll();break;
+    case "newSession":case "weakSession":
+      var answeredN=Object.keys(qz.ans).length,listN=quizList(s,qz).length;
+      if(answeredN&&answeredN<listN&&!confirm("Start a new session? This session’s answers are cleared from view — everything you answered is already logged."))return;
+      var okW=newSession(s,d.k,a==="weakSession"?"weak":"rotate");qForm=null;save();render();
+      if(!okW)toast("No wrong answers logged yet for this system — showing a normal rotation");else toast(a==="weakSession"?"🎯 Weak-topics session started":"↻ New session started");break;
+    case "retryWrong":
+      var wrong=quizList(s,qz).filter(function(q){return qz.ans[q.id]!==undefined&&qz.ans[q.id]!==q.a;}).map(function(q){return q.id;});
+      wrong.forEach(function(id){delete qz.ans[id];});qz.retry=wrong;save();render();
+      var p=document.querySelector(".panel");if(p)window.scrollTo(0,p.getBoundingClientRect().top+window.scrollY-90);break;
+    case "showAll":qz.retry=null;save();rerenderKeepScroll();break;
+    case "toNB":q=bankQ(s,d.id);if(!q)return;
+      S.notebook.unshift({id:uid(),system:s.id,step:q.topic||"",did:q.o[qz.ans[q.id]]||"",correct:q.o[q.a]||"",whyType:"",whyText:"",rule:"",created:new Date().toISOString().slice(0,10)});
+      qz.added[q.id]=true;save();rerenderKeepScroll();toast("Added to Error Notebook ✓ — fill in “why” + rule in tab E");break;
+    case "newQ":qForm={sys:s.id,key:d.k,id:null};rerenderKeepScroll();var f=$("#qform");if(f){f.scrollIntoView({behavior:"smooth",block:"center"});$("#f-topic").focus();}break;
+    case "editQ":qForm={sys:s.id,key:d.k,id:d.id};rerenderKeepScroll();break;
+    case "delQ":if(!confirm("Delete this question from the bank? (Your logged answers to it are kept.)"))return;
+      s.bank=s.bank.filter(function(x){return x.id!==d.id;});qz.ids=qz.ids.filter(function(x){return x!==d.id;});delete qz.ans[d.id];delete qz.added[d.id];
+      if(qz.retry)qz.retry=qz.retry.filter(function(x){return x!==d.id;});save();rerenderKeepScroll();break;
+    case "saveQ":
+      var Z=s[qForm.key],raw=[0,1,2,3,4].map(function(i){return $("#f-o"+i).value.trim();}),sel=+$("#f-a").value,o=[],na=-1;
+      raw.forEach(function(t,i){if(t){if(i===sel)na=o.length;o.push(t);}});
+      var nq={topic:$("#f-topic").value.trim()||"General",q:$("#f-q").value.trim(),o:o,a:na,exp:$("#f-exp").value.trim()};
+      if(!nq.q||o.length<2){toast("⚠ Write the question and at least 2 options",true);return;}
+      if(na<0){toast("⚠ The correct answer you picked is an empty option",true);return;}
+      if(qForm.id){q=bankQ(s,qForm.id);for(var k in nq)q[k]=nq[k];delete Z.ans[q.id];delete Z.added[q.id];Z.perm[q.id]=o.map(function(_,i){return i;});}
+      else{nq.id="u"+uid();nq.set=setKey(qForm.key);nq.active=true;s.bank.push(nq);Z.ids.push(nq.id);Z.perm[nq.id]=o.map(function(_,i){return i;});}
+      qForm=null;save();rerenderKeepScroll();break;
+    case "cancelQ":qForm=null;rerenderKeepScroll();break;
+    case "nextStage":s.caseStage=(s.caseStage||1)+1;save();rerenderKeepScroll();break;
+    case "restartCase":s.caseStage=1;s.caseShown={};save();rerenderKeepScroll();break;
+    case "reveal":s.caseShown[d.id]=!s.caseShown[d.id];save();rerenderKeepScroll();break;
+    case "addStage":s.kase.stages.push({title:"New stage",text:"Details…"});save();rerenderKeepScroll();break;
+    case "delStage":s.kase.stages.splice(+d.i,1);save();rerenderKeepScroll();break;
+    case "addCaseQ":s.kase.questions.push({id:uid(),q:"New question",model:"Model answer…"});save();rerenderKeepScroll();break;
+    case "delCaseQ":s.kase.questions.splice(+d.i,1);save();rerenderKeepScroll();break;
+    case "addFind":s.findings.push({finding:"",suggests:"",notes:""});findQ="";save();rerenderKeepScroll();
+      var tas=document.querySelectorAll("#fBody textarea");if(tas.length){var last=tas[tas.length-3];last.scrollIntoView({block:"center"});last.focus();}break;
+    case "delFind":if(confirm("Delete this row?")){s.findings.splice(+d.i,1);save();rerenderKeepScroll();}break;
+    case "addCheck":s.checklist.push({id:uid(),text:"New item"});save();rerenderKeepScroll();break;
+    case "delCheck":s.checklist.splice(+d.i,1);save();rerenderKeepScroll();break;
+    case "nbAdd":
+      S.notebook.unshift({id:uid(),system:nb.sys!=="all"?nb.sys:(S.ui.sys!=="notebook"?S.ui.sys:"cvs"),step:"",did:"",correct:"",whyType:"",whyText:"",rule:""});
+      nb.q="";save();rerenderKeepScroll();var t=document.querySelector("#nbBody textarea");if(t)t.focus();break;
+    case "nbDel":if(confirm("Delete this notebook entry?")){S.deletedNB[S.notebook[+d.i].id]=1;S.notebook.splice(+d.i,1);save();rerenderKeepScroll();}break;
+    case "nbRev":nb.rev=!nb.rev;nb.idx=0;nb.flip=false;nb.order=null;rerenderKeepScroll();break;
+    case "nbFlip":nb.flip=!nb.flip;$("#nbArea").innerHTML=renderFlash();break;
+    case "nbNext":case "nbPrev":
+      var n=flashRows().length;if(!n)return;nb.idx=(nb.idx+(a==="nbNext"?1:-1)+n)%n;nb.flip=false;$("#nbArea").innerHTML=renderFlash();break;
+    case "nbShuffle":nb.order=null;nb.order=shuffle(flashRows().map(function(r){return r.id;}));nb.idx=0;nb.flip=false;$("#nbArea").innerHTML=renderFlash();toast("Shuffled 🔀");break;
+  }
+});
+
+document.addEventListener("input",function(e){
+  var el=e.target;if(!el||el.nodeType!==1)return;
+  if(el.dataset.bind&&el.type!=="checkbox"&&el.tagName!=="SELECT"){
+    setPath(el.dataset.bind,el.value);if(el.classList.contains("auto"))autosize(el);saveSoon();return;
+  }
+  if(el.dataset.actInput==="nbSearch"){
+    nb.q=el.value;nb.idx=0;nb.order=null;
+    var b=$("#nbBody");if(b){b.innerHTML=nbRows();autosizeAll(b);}
+    var ar=$("#nbArea");if(ar)ar.innerHTML=renderFlash();return;
+  }
+  if(el.dataset.actInput==="findSearch"){findQ=el.value;var fb=$("#fBody");fb.innerHTML=findRows(S.systems[S.ui.sys]);autosizeAll(fb);return;}
+  var ed=el.closest(".ed[data-path]");
+  if(ed&&editMode){setPath(ed.dataset.path,ed.innerText.replace(/\n+$/,""));saveSoon();}
+});
+
+document.addEventListener("change",function(e){
+  var el=e.target;
+  if(el.id==="importFile"){doImport(el);return;}
+  if(el.dataset.bind&&(el.type==="checkbox"||el.tagName==="SELECT")){
+    var v=el.type==="checkbox"?el.checked:el.value;setPath(el.dataset.bind,v);
+    if(el.type==="checkbox"){var row=el.closest(".chk");if(row)row.classList.toggle("done",v);updateProgress();}
+    save();return;
+  }
+  if(el.dataset.actInput==="repSys"){rep.sys=el.value;renderMain();return;}
+  if(el.dataset.actInput==="nbSys"){nb.sys=el.value;nb.idx=0;nb.order=null;rerenderKeepScroll();}
+});
+
+document.addEventListener("paste",function(e){
+  var t=e.target;if(!t||t.nodeType!==1)return;
+  var ed=t.closest(".ed");
+  if(ed&&editMode){e.preventDefault();var txt=(e.clipboardData||window.clipboardData).getData("text/plain");document.execCommand("insertText",false,txt);}
+});
+document.addEventListener("focusout",function(e){
+  var ed=e.target&&e.target.nodeType===1&&e.target.closest(".ed[data-path]");
+  if(ed&&editMode&&ed.closest(".navbtn")===null&&ed.dataset.path.slice(-5)==="|name")renderSide();
+});
+window.addEventListener("resize",function(){clearTimeout(window.__rz);window.__rz=setTimeout(function(){autosizeAll(document);},200);});
+
+/* ================= HISTORY PRACTICE (simulated patient) ================= */
+var HX_CATS=["Communication","Introduction","Presenting complaint","History of presenting complaint","Associated symptoms & red flags","Systems review","Past medical history","Drugs & allergies","Family history","Social history","Ideas, concerns, expectations","Closing"];
+/* ---- engine ---- */
+function hxNorm(s){return " "+String(s).toLowerCase().replace(/[’‘']/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim()+" ";}
+function hxMatch(n,topics){
+  var best=null,bs=0;
+  topics.forEach(function(t){var sc=0;
+    String(t.keys||"").split(",").forEach(function(k){k=k.trim().toLowerCase();if(!k)return;var w=1;
+      if(k.charAt(0)==="~"){w=0.45;k=k.slice(1);}
+      var parts=k.split("+");
+      if(parts.every(function(p){p=p.trim();return p&&n.indexOf(" "+p)>=0;}))sc+=k.length*w;});
+    if(sc>bs){bs=sc;best=t;}});
+  return bs>=2?best:null;
+}
+function hxAsk(s,q){
+  var hx=s.hx;q=String(q).trim();if(!q)return;
+  s.hxLog.push({w:"me",t:q});
+  var n=hxNorm(q),meta=s.hxMeta;
+  var greet=/ (hello|hi|hey|good morning|good afternoon|good evening|my name is|i m a|i am a|nice to meet) /.test(n);
+  var consent=/ (is it ok|is that ok|okay if|ok if|can i ask|may i ask|do you mind|alright if|all right if|consent|happy for me|would it be ok|is it alright) /.test(n);
+  var summ=/ (summar|recap|let me just check|just to check|just to confirm|so to sum)/.test(n);
+  var t=summ?null:hxMatch(n,hx.topics),r;
+  if(greet)meta.greet=1;if(consent)meta.consent=1;if(summ)meta.summ=1;
+  if(t){s.hxAsked[t.id]=1;r=t.ans;}
+  else if(summ)r="Yes doctor, that’s right.";
+  else if(greet&&consent)r="Hello doctor. Yes, that’s fine. "+hx.opening;
+  else if(greet)r="Hello doctor. "+hx.opening;
+  else if(consent)r="Yes, that’s fine.";
+  else if(/ thank/.test(n))r="Thank you, doctor.";
+  else if(/ (pain|hurt|ache|sore)/.test(n))r=hx.topics.some(function(x){return x.id==="site";})?"No, no pain there.":"I haven’t really got any pain, doctor.";
+  else if(/^ (do|does|did|have|has|had|are|is|was|were|any|ever|can|could|would|any) /.test(n)||/ any /.test(n))r="No, I haven’t noticed anything like that.";
+  else r="Sorry doctor, I don’t quite follow — could you ask me another way?";
+  s.hxLog.push({w:"pt",t:r});
+}
+function hxCats(s){
+  var hx=s.hx||{topics:[]},cats={};
+  HX_CATS.forEach(function(c){cats[c]={items:[]};});
+  var m=s.hxMeta||{};
+  cats["Communication"].items=[{label:"Introduced yourself",done:!!m.greet,ans:"Say hello, give your name and role."},{label:"Gained consent",done:!!m.consent,ans:"‘Is it OK if I ask you some questions?’"},{label:"Summarised back",done:!!m.summ,ans:"‘Just to summarise…’ then check you’ve got it right."}];
+  hx.topics.forEach(function(t){var c=cats[t.cat]||(cats[t.cat]={items:[]});c.items.push({label:t.label,done:!!s.hxAsked[t.id],ans:t.ans});});
+  return cats;
+}
+function hxLogHtml(s){
+  if(!s.hxLog.length)return '<div class="hxempty">'+esc((s.hx&&s.hx.name)||"The patient")+' is waiting.<br>Start by introducing yourself, then ask your questions.</div>';
+  return s.hxLog.map(function(m){return '<div class="bub '+m.w+'">'+esc(m.t)+'</div>';}).join("");
+}
+function hxCovHtml(s){
+  var cats=hxCats(s),tot=0,done=0;
+  var rows=Object.keys(cats).filter(function(c){return cats[c].items.length;}).map(function(c){
+    var it=cats[c].items,d=it.filter(function(x){return x.done;});tot+=it.length;done+=d.length;
+    return '<div class="covrow"><div class="covh"><span>'+esc(c)+'</span><span class="'+(d.length===it.length?"cok":"muted")+'">'+d.length+'/'+it.length+'</span></div>'+(d.length?'<div class="covchips">'+d.map(function(x){return '<span class="cchip">✓ '+esc(x.label)+'</span>';}).join("")+'</div>':'')+'</div>';}).join("");
+  var pct=tot?Math.round(done/tot*100):0;
+  return '<div class="rlabel">History coverage</div><div class="bar" style="margin:6px 0 4px"><i style="width:'+pct+'%"></i></div><div class="muted small" style="margin-bottom:10px">'+done+'/'+tot+' items · '+pct+'%</div>'+rows;
+}
+function hxFeedback(s){
+  var cats=hxCats(s),tot=0,done=0,missed=[];
+  var body=Object.keys(cats).filter(function(c){return cats[c].items.length;}).map(function(c){
+    return '<div class="fbcat"><b>'+esc(c)+'</b>'+cats[c].items.map(function(x){tot++;if(x.done)done++;else missed.push(x.label);
+      return '<div class="fbi '+(x.done?"y":"n")+'"><span>'+(x.done?"✓":"✗")+'</span><div>'+esc(x.label)+(x.done?"":'<div class="muted small">'+esc(x.ans)+'</div>')+'</div></div>';}).join("")+'</div>';}).join("");
+  var pct=tot?Math.round(done/tot*100):0,P="systems|"+s.id+"|hx";
+  var h='<section class="card"><div class="final"><div class="rlabel">History score</div><div class="big">'+done+'/'+tot+' <small>('+pct+'%)</small></div><div class="muted">'+(pct>=85?"Excellent, thorough history.":pct>=65?"Good — check the missed items below.":"Keep practising — review the missed items.")+'</div>'+(missed.length?'<div class="row">'+(s.hxAdded?'<span class="addednote">✓ Missed items added to Error Notebook</span>':'<button class="btn sm primary" data-act="hxToNB">+ Add missed items to Error Notebook</button>')+'</div>':'')+'</div><div class="fbgrid">'+body+'</div></section>';
+  h+='<div class="toolbar"><h2>Now present and reason</h2></div><section class="card">';
+  (s.hx.questions||[]).forEach(function(cq,i){var open=s.hxShown[cq.id];
+    h+='<div class="cq"><div class="cqhead"><b class="ed" data-path="'+P+'|questions|'+i+'|q">'+esc(cq.q)+'</b></div><textarea class="auto" data-bind="systems|'+s.id+'|hxAns|'+cq.id+'" placeholder="Your answer…">'+esc(s.hxAns[cq.id]||"")+'</textarea><button class="btn sm" data-act="hxReveal" data-id="'+cq.id+'">'+(open?"Hide":"Reveal")+' model answer</button>'+((open||editMode)?'<div class="model"><div class="rlabel">Model answer</div><div class="ed" data-path="'+P+'|questions|'+i+'|model">'+esc(cq.model)+'</div></div>':'')+'</div>';});
+  return h+'</section>';
+}
+function hxEditor(s){
+  var P="systems|"+s.id+"|hx",hx=s.hx;
+  var h='<div class="toolbar" style="margin-top:28px"><h2>✎ Patient script editor</h2><span class="grow"></span><button class="btn sm" data-act="hxAddTopic">+ Add topic</button><button class="btn sm" data-act="hxAddQ">+ Add reasoning question</button></div><section class="card"><p class="muted small" style="margin-top:0">Keywords: comma-separated word starts (e.g. <b>smok</b> matches smoke/smoking). Use <b>+</b> to require several words (e.g. <b>family+heart</b>), and start with <b>~</b> for low priority. Questions that match nothing and start with “do you / have you / any…” get a “no”.</p>';
+  h+='<label class="nlabel">Patient name</label><input type="text" data-bind="'+P+'|name" value="'+esc(hx.name)+'"><label class="nlabel">Description</label><input type="text" data-bind="'+P+'|about" value="'+esc(hx.about)+'"><label class="nlabel">Opening line (reply to your greeting)</label><input type="text" data-bind="'+P+'|opening" value="'+esc(hx.opening)+'">';
+  h+='<div class="tblwrap" style="margin-top:14px"><table class="tbl nbt"><thead><tr><th>Category</th><th>Checklist label</th><th>Keywords</th><th>Patient answer</th><th></th></tr></thead><tbody>'+hx.topics.map(function(t,i){var Q=P+"|topics|"+i;
+    return '<tr><td data-label="Category"><select data-bind="'+Q+'|cat">'+HX_CATS.slice(1).map(function(c){return '<option '+(t.cat===c?"selected":"")+'>'+esc(c)+'</option>';}).join("")+'</select></td><td data-label="Label"><textarea class="auto" rows="1" data-bind="'+Q+'|label">'+esc(t.label)+'</textarea></td><td data-label="Keywords"><textarea class="auto" rows="1" data-bind="'+Q+'|keys">'+esc(t.keys)+'</textarea></td><td data-label="Answer"><textarea class="auto" rows="1" data-bind="'+Q+'|ans">'+esc(t.ans)+'</textarea></td><td class="tdx"><button class="x" data-act="hxDelTopic" data-i="'+i+'">🗑</button></td></tr>';}).join("")+'</tbody></table></div>';
+  h+='<label class="nlabel">Reasoning questions (shown after Finish)</label>'+(hx.questions||[]).map(function(q,i){return '<div class="cq"><div class="cqhead"><textarea class="auto" rows="1" data-bind="'+P+'|questions|'+i+'|q">'+esc(q.q)+'</textarea><button class="x" data-act="hxDelQ" data-i="'+i+'">🗑</button></div><textarea class="auto" rows="2" data-bind="'+P+'|questions|'+i+'|model">'+esc(q.model)+'</textarea></div>';}).join("");
+  return h+'</section>';
+}
+function renderHx(s){
+  var hx=s.hx||{topics:[],questions:[]};s.hx=hx;
+  var ini=(hx.name||"?").replace(/^(Mr|Mrs|Ms|Miss|Dr)\.? /,"").split(" ").map(function(w){return w.charAt(0);}).join("").slice(0,2);
+  var h='<div class="toolbar"><h2>History Practice</h2><span class="grow"></span><button class="btn sm" data-act="hxHint">💡 Hint</button>'+(s.hxDone?'':'<button class="btn sm primary" data-act="hxFinish">✓ Finish & get feedback</button>')+'<button class="btn sm" data-act="hxRestart">↺ Restart</button></div>';
+  h+='<div class="card hxpt"><div class="hxav">'+esc(ini)+'</div><div><b>'+esc(hx.name||"No patient yet")+'</b><div class="muted small">'+esc(hx.about||"Turn on Edit mode to write a patient script.")+'</div></div></div>';
+  h+='<div class="hxgrid"><div class="card hxchat"><div class="hxlog" id="hxLog">'+hxLogHtml(s)+'</div><div class="hxin"><input type="text" id="hxInput" placeholder="'+(s.hxDone?"Finished — press Restart to try again":"Ask the patient a question… (Enter to send)")+'" autocomplete="off" '+(s.hxDone?"disabled":"")+'><button class="btn primary" data-act="hxSend" '+(s.hxDone?"disabled":"")+'>Ask</button></div><div class="muted small" style="margin-top:6px">Ask one thing at a time, in your own words. Symptoms the patient doesn’t have get a “no”, so pertinent negatives count too.</div></div><div class="card hxcov" id="hxCov">'+hxCovHtml(s)+'</div></div>';
+  if(s.hxDone)h+=hxFeedback(s);
+  if(editMode)h+=hxEditor(s);
+  return h;
+}
+function hxRefresh(s){var l=$("#hxLog"),c=$("#hxCov");if(l){l.innerHTML=hxLogHtml(s);l.scrollTop=l.scrollHeight;}if(c)c.innerHTML=hxCovHtml(s);}
+function hxSend(){var s=S.systems[S.ui.sys],inp=$("#hxInput");if(!inp||s.hxDone)return;var v=inp.value;if(!v.trim())return;hxAsk(s,v);inp.value="";hxRefresh(s);inp.focus();saveSoon();}
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="hxInput"){e.preventDefault();hxSend();}});
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;if(a.indexOf("hx")!==0)return;
+  var s=S.systems[S.ui.sys];if(!s)return;var d=b.dataset;
+  switch(a){
+    case "hxSend":hxSend();break;
+    case "hxHint":
+      if(s.hxDone)return;var cats=hxCats(s),msg=null;
+      for(var i=0;i<HX_CATS.length&&!msg;i++){var c=cats[HX_CATS[i]];if(c&&c.items.some(function(x){return !x.done;}))msg=HX_CATS[i]==="Communication"?"💡 Hint: "+c.items.filter(function(x){return !x.done;})[0].label.toLowerCase().replace("introduced yourself","introduce yourself").replace("gained consent","gain consent").replace("summarised back","summarise back to the patient"):"💡 Hint: you haven’t fully covered — "+HX_CATS[i].toLowerCase();}
+      s.hxLog.push({w:"note",t:msg||"💡 You’ve covered everything — press Finish."});hxRefresh(s);saveSoon();break;
+    case "hxFinish":(function(){var cs=hxCats(s),tot=0,dn=0,miss=[];Object.keys(cs).forEach(function(c){cs[c].items.forEach(function(x){tot++;if(x.done)dn++;else miss.push(x.label);});});var rec={id:uid(),ts:new Date().toISOString(),sys:s.id,patient:s.hx.name,score:dn,total:tot,missed:miss.join(", ")};S.hxScores.push(rec);postLog({type:"history",record:rec});})();s.hxDone=true;save();rerenderKeepScroll();var f=document.querySelector(".fbgrid");if(f)f.closest(".card").scrollIntoView({behavior:"smooth",block:"start"});break;
+    case "hxRestart":if(!confirm("Restart this patient? Your conversation will be cleared."))return;s.hxLog=[];s.hxAsked={};s.hxMeta={};s.hxDone=false;s.hxShown={};s.hxAdded=false;save();rerenderKeepScroll();break;
+    case "hxReveal":s.hxShown[d.id]=!s.hxShown[d.id];save();rerenderKeepScroll();break;
+    case "hxToNB":
+      var miss=[];var cs=hxCats(s);Object.keys(cs).forEach(function(c){cs[c].items.forEach(function(x){if(!x.done)miss.push(x.label);});});
+      S.notebook.unshift({id:uid(),system:s.id,step:"History taking — "+(s.hx.name||""),did:"Missed: "+miss.join(", "),correct:"Ask about every item above (use SOCRATES, PMH, DH, allergies, FH, SH, ICE)",whyType:"",whyText:"",rule:""});
+      s.hxAdded=true;save();rerenderKeepScroll();toast("Added to Error Notebook ✓");break;
+    case "hxAddTopic":s.hx.topics.push({id:uid(),cat:"Associated symptoms & red flags",label:"New topic",keys:"",ans:""});save();rerenderKeepScroll();break;
+    case "hxDelTopic":s.hx.topics.splice(+d.i,1);save();rerenderKeepScroll();break;
+    case "hxAddQ":s.hx.questions=s.hx.questions||[];s.hx.questions.push({id:uid(),q:"New question",model:"Model answer"});save();rerenderKeepScroll();break;
+    case "hxDelQ":s.hx.questions.splice(+d.i,1);save();rerenderKeepScroll();break;
+  }
+});
+
+boot();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+})();
+</script>
+</body>
+</html>
