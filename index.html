@@ -210,6 +210,38 @@ body.editing .editbanner{display:block}
 .mbar{display:inline-block;width:90px;height:8px;background:#f0e1e6;border-radius:99px;overflow:hidden;vertical-align:middle;margin-right:6px}
 .mbar i{display:block;height:100%}
 @media(max-width:760px){.rtbl thead{display:none}.rtbl tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.rtbl td{display:inline-block;border:0;padding:3px 8px 3px 0}}
+
+/* sub-exams */
+.expills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.expill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--text)}
+.expill span{color:var(--muted);font-size:12px;margin-left:4px}
+.expill.active{background:var(--accent);border-color:var(--accent);color:#fff}.expill.active span{color:#fbe3ea}
+.subnav{display:flex;flex-direction:column;gap:2px;margin:-4px 0 4px 14px;padding-left:10px;border-left:2px solid var(--accent-s)}
+.subbtn{display:flex;justify-content:space-between;gap:8px;border:0;background:transparent;text-align:left;font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;cursor:pointer;color:var(--text)}
+.subbtn:hover{background:rgba(255,255,255,.7)}.subbtn.active{background:#fff;color:var(--accent-d);font-weight:600}
+.subc{color:var(--muted);font-size:11.5px;white-space:nowrap}
+@media(max-width:880px){.subnav{display:none}}
+
+/* flashcards */
+.fcsel{max-width:260px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+.fcwrap{max-width:760px;margin:0 auto}
+.fccard{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px 26px;min-height:240px;cursor:pointer}
+.fccard.flipped{cursor:default;border-color:var(--accent)}
+.fcmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.fcfront{font-size:20px;font-weight:600;line-height:1.4;white-space:pre-wrap}
+.fcback{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line);font-size:16px;white-space:pre-wrap}
+.fchint{margin-top:30px;text-align:center}
+.fcnotes{margin-top:12px;font-size:14px;color:var(--muted)}.fcnotes div{white-space:pre-wrap;margin-top:6px}
+.fcsrc{margin-top:14px;font-size:12.5px;color:var(--muted)}
+.fcrate{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.fcrate .btn{flex-direction:column;gap:2px;justify-content:center;padding:10px 6px}
+.fcrate .btn span{font-size:12px;opacity:.8}
+.fcrate .r1{border-color:#e2a3a3;color:#9b2c2c}.fcrate .r2{border-color:#e8cf95;color:#7a5b00}.fcrate .r3{border-color:#a8d5bd;color:#2f7d5a}.fcrate .r4{border-color:#9fc3e6;color:#2a5f8f}
+.fcchip{background:#eef3fb;color:#2a5f8f}
+.fcopts .opt span:last-child{white-space:pre-wrap;font-size:14px}
 @media print{header.top,nav.side,.tabs,.btn,.x{display:none!important}.layout{display:block}}
 </style>
 </head>
@@ -254,7 +286,7 @@ function empty(m){return '<div class="empty">'+m+'</div>';}
 var CONTENT_URL=(window.IM_CONTENT_URL||"content.xlsx");
 var C=null;            // parsed published workbook
 var BASE_BUF=null;     // raw bytes of the last loaded workbook (kept so downloads keep its formatting)
-var CONTENT_FIELDS=["short","name","exam","bank","kase","findings","checklist","hx"];
+var CONTENT_FIELDS=["short","name","exam","bank","kase","findings","checklist","hx","cards"];
 var rep={sys:"all"};
 
 function userBlank(){return {ticks:{},notes:{},quizB:null,quizD:null,caseAns:{},caseStage:1,caseShown:{},checks:{},hxLog:[],hxAsked:{},hxMeta:{},hxDone:false,hxAns:{},hxShown:{},hxAdded:false};}
@@ -291,16 +323,16 @@ function contentOnly(order,systems,settings){
   return {settings:settings,order:order,systems:order.map(function(id){var s=systems[id],o={id:id};CONTENT_FIELDS.forEach(function(f){o[f]=s[f];});return o;})};
 }
 function parseWorkbook(wb){
-  var out={settings:{},order:[],systems:{},notebook:[],attempts:[],hxScores:[],progress:[],skipped:0};
+  var out={settings:{},order:[],systems:{},notebook:[],attempts:[],hxScores:[],progress:[],fcProgress:[],skipped:0};
   rowsOf(wb,"Settings").forEach(function(r){if(str(r.Setting).trim())out.settings[str(r.Setting).trim()]=str(r.Value).trim();});
   var sys=rowsOf(wb,"Systems").filter(function(r){return str(r.SystemID).trim();}).sort(byOrder);
   if(!sys.length)throw new Error("The workbook has no rows on the ‘Systems’ sheet.");
   sys.forEach(function(r){var id=str(r.SystemID).trim();out.order.push(id);
-    out.systems[id]={id:id,short:str(r.ShortName)||id,name:str(r.FullName)||id,exam:[],bank:[],kase:{title:"Practice case",stages:[],questions:[]},findings:[],checklist:[],hx:{name:"",about:"",opening:"",topics:[],questions:[]}};});
+    out.systems[id]={id:id,short:str(r.ShortName)||id,name:str(r.FullName)||id,exam:[],bank:[],kase:{title:"Practice case",stages:[],questions:[]},findings:[],checklist:[],hx:{name:"",about:"",opening:"",topics:[],questions:[]},cards:[]};});
   function SY(r){return out.systems[str(r.SystemID).trim()];}
   var secs={};
   rowsOf(wb,"ExamSections").sort(byOrder).forEach(function(r){var s=SY(r);if(!s)return;
-    var sec={id:str(r.SectionID).trim()||uid(),title:str(r.Title),rule:str(r.SchoolRule),info:str(r.ReferenceBox),template:str(r.PresentationTemplate),items:[]};
+    var sec={id:str(r.SectionID).trim()||uid(),exam:str(r.Exam).trim(),title:str(r.Title),rule:str(r.SchoolRule),info:str(r.ReferenceBox),template:str(r.PresentationTemplate),items:[]};
     s.exam.push(sec);secs[s.id+"|"+sec.id]=sec;});
   rowsOf(wb,"ExamSteps").sort(byOrder).forEach(function(r){var s=SY(r);if(!s||!str(r.StepText).trim())return;var sid=str(r.SectionID).trim()||"other";
     var sec=secs[s.id+"|"+sid];if(!sec){sec={id:sid,title:sid,rule:"",info:"",template:"",items:[]};s.exam.push(sec);secs[s.id+"|"+sid]=sec;}
@@ -321,6 +353,9 @@ function parseWorkbook(wb){
   rowsOf(wb,"ErrorNotebook").forEach(function(r){out.notebook.push({id:str(r.EntryID).trim()||("nb"+hashStr(JSON.stringify(r))),system:str(r.SystemID).trim(),step:str(r.ExamStepOrTopic),did:str(r.WhatIDidOrAnswered),correct:str(r.Correct),whyType:str(r.WhyType),whyText:str(r.WhyDetails),rule:str(r.OneLineRule),created:str(r.Created)});});
   rowsOf(wb,"Attempts").forEach(function(r){if(!str(r.AttemptID).trim())return;out.attempts.push({id:str(r.AttemptID).trim(),ts:str(r.Timestamp),sid:str(r.SessionID),sys:str(r.SystemID),set:str(r.Set),qid:str(r.QuestionID),topic:str(r.Topic),chosen:str(r.Chosen),correct:str(r.CorrectAnswer),result:str(r.Result),retry:str(r.Retry)||"No"});});
   rowsOf(wb,"HistoryScores").forEach(function(r){if(!str(r.RecordID).trim())return;out.hxScores.push({id:str(r.RecordID).trim(),ts:str(r.Timestamp),sys:str(r.SystemID),patient:str(r.Patient),score:+r.Score||0,total:+r.Total||0,missed:str(r.Missed)});});
+  rowsOf(wb,"Flashcards").forEach(function(r){var s=SY(r);if(!s||!str(r.Front).trim())return;
+    s.cards.push({id:str(r.CardID).trim()||("c"+hashStr(str(r.Front))),sec:str(r.Section).trim()||"General",topic:str(r.Topic).trim()||str(r.Section).trim()||"General",front:str(r.Front),back:str(r.Back),notes:str(r.Notes),source:str(r.Source),low:yes(r.LowYield),active:str(r.Active).trim()===""?true:yes(r.Active),mcq:yes(r.UseAsMCQ)});});
+  rowsOf(wb,"FlashcardProgress").forEach(function(r){if(!str(r.CardID).trim())return;out.fcProgress.push({sys:str(r.SystemID).trim(),id:str(r.CardID).trim(),st:{r:+r.Reps||0,l:+r.Lapses||0,e:+r.Ease||2.5,i:+r.IntervalDays||0,d:Date.parse(str(r.Due))||0,last:+r.LastRating||0,t:str(r.LastReviewed)}});});
   rowsOf(wb,"MyProgress").forEach(function(r){if(str(r.SystemID)&&str(r.Kind))out.progress.push({sys:str(r.SystemID).trim(),kind:str(r.Kind).trim(),key:str(r.Key),value:str(r.Value)});});
   out.hash=hashStr(JSON.stringify(contentOnly(out.order,out.systems,out.settings)));
   return out;
@@ -357,6 +392,7 @@ function mergeProgress(c,force){
   var hs={};S.hxScores.forEach(function(x){hs[x.id]=1;});
   c.hxScores.forEach(function(x){if(!hs[x.id])S.hxScores.push(x);});
   c.progress.forEach(function(p){applyProgressRow(p,false);});
+  c.fcProgress.forEach(function(x){var k=fcKey(x.sys,x.id),cur=S.fc[k];if(!cur||String(cur.t||"")<String(x.st.t||""))S.fc[k]=x.st;});
 }
 function computeLocalEdits(){
   if(!S.order.length)return;
@@ -377,22 +413,24 @@ function poolOf(s,k){return s.bank.filter(function(q){return q.set===setKey(k)&&
 function qStats(){var st={};S.log.forEach(function(a){if(a.retry==="Yes")return;var key=qk(a.sys,a.qid),x=st[key]||(st[key]={n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});return st;}
 function tStats(){var st={};S.log.forEach(function(a){if(a.retry==="Yes")return;var key=a.sys+"|"+a.topic,x=st[key]||(st[key]={n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});return st;}
 function newSession(s,k,mode){
-  var pool=poolOf(s,k),st=qStats(),ts=tStats(),n=perSession(k);
+  var pool=poolOf(s,k),st=qStats(),ts=tStats(),n=perSession(k),nf=0;
+  if(k==="quizB"){nf=parseInt(S.settings.FlashcardMCQsPerSession,10);if(!(nf>=0))nf=6;nf=Math.min(nf,n,fcMcqPool(s).length);if(pool.length<n-nf)nf=Math.min(n-pool.length,fcMcqPool(s).length);n=n-nf;}
   var scored=pool.map(function(q){var x=st[qk(s.id,q.id)]||{n:0,w:0},t=ts[s.id+"|"+q.topic]||{n:0,w:0};
     return {q:q,seen:S.seen[qk(s.id,q.id)]||0,qr:x.n?x.w/x.n:0,qw:x.w,tr:t.n?t.w/t.n:0,r:Math.random()};});
   var anyWrong=scored.some(function(x){return x.qw>0||x.tr>0;});
   if(mode==="weak"&&anyWrong)scored.sort(function(a,b){return (b.qr-a.qr)||(b.tr-a.tr)||(b.qw-a.qw)||(a.seen-b.seen)||(a.r-b.r);});
   else scored.sort(function(a,b){return (a.seen-b.seen)||(a.r-b.r);});
-  var pick=shuffle(scored.slice(0,n).map(function(x){return x.q;}));
+  var gen=fcPickMcqs(s,nf,mode),genMap={};gen.forEach(function(g){genMap[g.id]=g;});
+  var pick=shuffle(scored.slice(0,n).map(function(x){return x.q;}).concat(gen));
   var shuf=yes(S.settings.ShuffleOptions||"Yes"),perm={};
   pick.forEach(function(q){var key=qk(s.id,q.id);S.seen[key]=(S.seen[key]||0)+1;var p=q.o.map(function(_,i){return i;});if(shuf)shuffle(p);perm[q.id]=p;});
-  s[k]={sid:uid(),mode:(mode==="weak"&&anyWrong)?"weak":"rotate",started:new Date().toISOString(),ids:pick.map(function(q){return q.id;}),perm:perm,ans:{},retry:null,added:{}};
+  s[k]={sid:uid(),mode:(mode==="weak"&&anyWrong)?"weak":"rotate",started:new Date().toISOString(),ids:pick.map(function(q){return q.id;}),perm:perm,gen:genMap,ans:{},retry:null,added:{}};
   return mode!=="weak"||anyWrong;
 }
 function validSession(s,k){var z=s[k];if(!z||!z.ids)return false;var ok=z.ids.every(function(id){return !!bankQ(s,id);});return ok&&(z.ids.length>0||poolOf(s,k).length===0);}
-function bankQ(s,id){for(var i=0;i<s.bank.length;i++)if(s.bank[i].id===id)return s.bank[i];return null;}
+function bankQ(s,id){if(String(id).indexOf("fq:")===0){var g=(s.quizB&&s.quizB.gen&&s.quizB.gen[id])||(s.quizD&&s.quizD.gen&&s.quizD.gen[id]);return g||null;}for(var i=0;i<s.bank.length;i++)if(s.bank[i].id===id)return s.bank[i];return null;}
 function logAttempt(s,k,q,oi){
-  var z=s[k];var e={id:uid(),ts:new Date().toISOString(),sid:z.sid,sys:s.id,set:setKey(k),qid:q.id,topic:q.topic,chosen:LET[oi],correct:LET[q.a],result:oi===q.a?"Correct":"Wrong",retry:z.retry?"Yes":"No"};
+  var z=s[k];var e={id:uid(),ts:new Date().toISOString(),sid:z.sid,sys:s.id,set:q.fc?"Flashcard":setKey(k),qid:q.id,topic:q.topic,chosen:LET[oi],correct:LET[q.a],result:oi===q.a?"Correct":"Wrong",retry:z.retry?"Yes":"No"};
   S.log.push(e);postLog({type:"attempt",attempt:e,question:q.q,chosenText:q.o[oi],correctText:q.o[q.a]});
 }
 function postLog(payload){
@@ -401,10 +439,10 @@ function postLog(payload){
 }
 
 /* ---- boot ---- */
-function freshState(){return {v:2,ui:{sys:null,tab:"A"},order:[],settings:{},systems:{},notebook:[],log:[],hxScores:[],seen:{},deletedNB:{},contentHash:"",localEdits:false,staleEdits:false};}
+function freshState(){return {v:2,ui:{sys:null,tab:"A"},order:[],settings:{},systems:{},notebook:[],log:[],hxScores:[],seen:{},deletedNB:{},fc:{},fcNew:{},contentHash:"",localEdits:false,staleEdits:false};}
 function loadLocal(){try{var raw=localStorage.getItem(KEY);var st=raw?JSON.parse(raw):null;return st&&st.v===2?st:null;}catch(e){return null;}}
 function boot(){
-  S=loadLocal()||freshState();
+  S=loadLocal()||freshState();S.fc=S.fc||{};S.fcNew=S.fcNew||{};
   $("#main").innerHTML='<div class="empty" style="margin-top:40px">Loading workbook…</div>';
   fetchWorkbook(CONTENT_URL).then(function(c){
     C=c;BASE_BUF=c.buf;
@@ -466,7 +504,7 @@ function contentSheets(){
   sh.Systems=[["SystemID","Order","ShortName","FullName"],ORDER.map(function(id,i){var s=S.systems[id];return [id,i+1,s.short,s.name];}),[12,8,14,50]];
   var sec=[],stp=[],mcq=[],cs=[],cst=[],cq=[],fd=[],ck=[],hp=[],ht=[],hq=[];
   ORDER.forEach(function(id){var s=S.systems[id];
-    s.exam.forEach(function(x,i){sec.push([id,x.id,i+1,x.title,x.rule||"",x.info||"",x.template||""]);x.items.forEach(function(it,j){stp.push([id,x.id,it.id,j+1,it.text]);});});
+    s.exam.forEach(function(x,i){sec.push([id,x.exam||"",x.id,i+1,x.title,x.rule||"",x.info||"",x.template||""]);x.items.forEach(function(it,j){stp.push([id,x.id,it.id,j+1,it.text]);});});
     s.bank.forEach(function(q){var o=[0,1,2,3,4].map(function(i){return q.o[i]||"";});mcq.push([q.id,id,q.set,q.topic,q.q].concat(o).concat([LET[q.a],q.exp,q.active?"Yes":"No"]));});
     cs.push([id,s.kase.title]);
     s.kase.stages.forEach(function(x,i){cst.push([id,i+1,x.title,x.text]);});
@@ -477,7 +515,7 @@ function contentSheets(){
     s.hx.topics.forEach(function(t){ht.push([id,t.id,t.cat,t.label,t.keys,t.ans]);});
     (s.hx.questions||[]).forEach(function(q){hq.push([id,q.id,q.q,q.model]);});
   });
-  sh.ExamSections=[["SystemID","SectionID","Order","Title","SchoolRule","ReferenceBox","PresentationTemplate"],sec,[10,12,7,34,50,60,70]];
+  sh.ExamSections=[["SystemID","Exam","SectionID","Order","Title","SchoolRule","ReferenceBox","PresentationTemplate"],sec,[10,22,12,7,34,50,60,70]];
   sh.ExamSteps=[["SystemID","SectionID","StepID","Order","StepText"],stp,[10,12,12,7,90]];
   sh.MCQs=[["QuestionID","SystemID","Set","Topic","Question","OptionA","OptionB","OptionC","OptionD","OptionE","Correct","Explanation","Active"],mcq,[10,9,9,20,55,28,28,28,28,28,8,60,7]];
   sh.Cases=[["SystemID","CaseTitle"],cs,[10,70]];
@@ -488,6 +526,8 @@ function contentSheets(){
   sh.HxPatients=[["SystemID","PatientName","Description","OpeningLine"],hp,[10,26,50,60]];
   sh.HxTopics=[["SystemID","TopicID","Category","ChecklistLabel","Keywords","PatientAnswer"],ht,[10,11,28,28,55,70]];
   sh.HxQuestions=[["SystemID","QuestionID","Question","ModelAnswer"],hq,[10,11,40,100]];
+  var fcr=[];ORDER.forEach(function(id){(S.systems[id].cards||[]).forEach(function(c){fcr.push([c.id,id,c.sec,c.topic,c.front,c.back,c.notes,c.source,c.low?"Yes":"No",c.active?"Yes":"No",c.mcq?"Yes":"No"]);});});
+  sh.Flashcards=[["CardID","SystemID","Section","Topic","Front","Back","Notes","Source","LowYield","Active","UseAsMCQ"],fcr,[16,9,26,26,50,60,30,40,9,7,9]];
   return sh;
 }
 function progressRows(){
@@ -520,6 +560,8 @@ function exportWorkbook(){
       S.log.map(function(a){return [a.id,a.ts,a.sid,a.sys,a.set,a.qid,a.topic,a.chosen,a.correct,a.result,a.retry];}),true,[12,22,12,9,9,10,24,8,12,9,7]);
     writeSheet(wb,"HistoryScores",["RecordID","Timestamp","SystemID","Patient","Score","Total","Percent","Missed"],
       S.hxScores.map(function(x){return [x.id,x.ts,x.sys,x.patient,x.score,x.total,x.total?Math.round(x.score/x.total*100)/100:0,x.missed];}),true,[12,22,9,24,7,7,9,80]);
+    writeSheet(wb,"FlashcardProgress",["SystemID","CardID","Reps","Lapses","Ease","IntervalDays","Due","LastRating","LastReviewed"],
+      Object.keys(S.fc).map(function(k){var p=k.split("|"),st=S.fc[k];return [p[0],p.slice(1).join("|"),st.r,st.l,Math.round(st.e*100)/100,st.i,st.d?new Date(st.d).toISOString():"",st.last||"",st.t||""];}),true,[9,16,7,7,7,11,22,10,22]);
     writeSheet(wb,"MyProgress",["SystemID","Kind","Key","Value"],progressRows(),true,[10,14,16,80]);
     // reports with live formulas (+ cached results so they show before recalculation)
     var tp=[],seenT={},ts=tStats();
@@ -619,7 +661,7 @@ function updateProgress(){
     var p=prog(S.systems[id]),b=$("#pb-"+id),m=$("#pm-"+id);
     if(b)b.style.width=p.pct+"%";if(m)m.textContent=p.pct+"% · "+p.d+"/"+p.t+" steps · MCQ "+p.qc+"/"+p.qt;
     if(id===S.ui.sys){var bm=$("#pbm"),mm=$("#pmm"),ec=$("#exCount");
-      if(bm)bm.style.width=p.pct+"%";if(mm)mm.textContent=ptext(p);if(ec)ec.textContent=p.d+"/"+p.t+" steps ticked";}
+      if(bm)bm.style.width=p.pct+"%";if(mm)mm.textContent=ptext(p);if(ec)ec.textContent=exCountText(S.systems[id]);}
   });
 }
 function sysShort(id){return S.systems[id]?S.systems[id].short:id;}
@@ -634,9 +676,11 @@ function render(){
   autosizeAll(document);
   var hl=$("#hxLog");if(hl)hl.scrollTop=hl.scrollHeight;
 }
+function subNav(s){var g=examGroups(s);if(g.length<2)return "";var k=curExam(s,g),on=S.ui.sys===s.id&&S.ui.tab==="A";
+  return '<div class="subnav">'+g.map(function(x){var c=tickCount(s,x.secs);return '<button class="subbtn '+(on&&x.name===k?"active":"")+'" data-act="exNav" data-sys="'+s.id+'" data-ex="'+esc(x.name)+'"><span>'+esc(x.name||"Main")+'</span><span class="subc">'+c.d+'/'+c.t+'</span></button>';}).join("")+'</div>';}
 function renderSide(){
   var h=ORDER.map(function(id,i){var s=S.systems[id],p=prog(s);
-    return '<button class="navbtn '+(S.ui.sys===id?"active":"")+'" data-act="nav" data-sys="'+id+'"><span class="nnum">'+(i+1)+'</span><span class="nname">'+esc(s.name)+'</span><span class="bar"><i id="pb-'+id+'" style="width:'+p.pct+'%"></i></span><span class="nmeta" id="pm-'+id+'">'+p.pct+'% · '+p.d+'/'+p.t+' steps · MCQ '+p.qc+'/'+p.qt+'</span></button>';}).join("");
+    return '<button class="navbtn '+(S.ui.sys===id?"active":"")+'" data-act="nav" data-sys="'+id+'"><span class="nnum">'+(i+1)+'</span><span class="nname">'+esc(s.name)+'</span><span class="bar"><i id="pb-'+id+'" style="width:'+p.pct+'%"></i></span><span class="nmeta" id="pm-'+id+'">'+p.pct+'% · '+p.d+'/'+p.t+' steps · MCQ '+p.qc+'/'+p.qt+((s.cards||[]).length?' · 🃏 '+fcCounts(s,(s.cards||[]).filter(function(c){return c.active&&c.back&&!c.low;})).d+' due':'')+'</span></button>'+subNav(s);}).join("");
   h+='<button class="navbtn nbk '+(S.ui.sys==="report"?"active":"")+'" data-act="nav" data-sys="report"><span class="nname">📊 Report — weak areas</span><span class="nmeta">'+S.log.filter(function(a){return a.retry!=="Yes";}).length+' answers logged</span></button>';
   h+='<button class="navbtn nbk '+(S.ui.sys==="notebook"?"active":"")+'" data-act="nav" data-sys="notebook"><span class="nname">📒 Error Notebook — all systems</span><span class="nmeta">'+S.notebook.length+' entries</span></button>';
   $("#side").innerHTML=h;
@@ -650,7 +694,7 @@ function renderMain(){
     return;
   }
   var s=S.systems[S.ui.sys],p=prog(s);
-  var tabs=[["A","Exam Sequence"],["B","MCQs + Case"],["C","Findings → Diseases"],["D","Final Check"],["E","Error Notebook"],["F","History Practice"]];
+  var tabs=[["A","Exam"],["B","MCQs + Case"],["C","Findings"],["D","Final Check"],["E","Notebook"],["F","History"],["G","Flashcards"]];
   var h='<div class="phead"><div class="eyebrow">System '+(ORDER.indexOf(s.id)+1)+' · Macleod\'s chapter order</div><h1 class="ed" data-path="systems|'+s.id+'|name">'+esc(s.name)+'</h1><div class="pwrap"><div class="bar big"><i id="pbm" style="width:'+p.pct+'%"></i></div><span id="pmm" class="muted small">'+ptext(p)+'</span></div></div>';
   h+='<div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.ui.tab===t[0]?"active":"")+'" data-act="tab" data-tab="'+t[0]+'"><b>'+t[0]+'</b> '+t[1]+'</button>';}).join("")+'</div><div class="panel">';
   switch(S.ui.tab){
@@ -661,19 +705,26 @@ function renderMain(){
       if(nb.ctx!==s.id){nb.ctx=s.id;nb.sys=s.id;nb.idx=0;nb.order=null;}
       h+='<div class="toolbar"><h2>Error Notebook</h2></div><p class="muted small" style="margin-top:-6px">This is the same master notebook as in the sidebar — filtered to '+esc(s.short)+'. Choose “All systems” to see everything.</p>'+renderNotebook();break;
     case "F":h+=renderHx(s);break;
+    case "G":h+=renderFlashcards(s);break;
     default:h+=renderExam(s);
   }
   m.innerHTML=h+'</div>';
 }
 
 /* ---- A: exam ---- */
+function examGroups(s){var g=[],m={};s.exam.forEach(function(sec,i){var k=sec.exam||"";if(!m[k]){m[k]={name:k,secs:[]};g.push(m[k]);}m[k].secs.push({sec:sec,i:i});});return g;}
+function curExam(s,g){g=g||examGroups(s);S.ui.exam=S.ui.exam||{};var k=S.ui.exam[s.id];if(!g.some(function(x){return x.name===k;}))k=g.length?g[0].name:"";return k;}
+function tickCount(s,secs){var t=0,d=0;secs.forEach(function(x){x.sec.items.forEach(function(it){t++;if(s.ticks[it.id])d++;});});return {t:t,d:d};}
+function curGroup(s){var g=examGroups(s),k=curExam(s,g);return g.filter(function(x){return x.name===k;})[0]||{name:"",secs:[]};}
+function exCountText(s){var c=tickCount(s,curGroup(s).secs);return c.d+"/"+c.t+" steps ticked";}
 function renderExam(s){
-  var p=prog(s);
-  var h='<div class="toolbar"><span class="muted" id="exCount">'+p.d+'/'+p.t+' steps ticked</span><span class="grow"></span><button class="btn sm edit-only" data-act="addSec">+ Add heading</button><button class="btn sm" data-act="resetTicks">↺ Reset ticks</button></div>';
+  var g=examGroups(s),grp=curGroup(s),k=grp.name;
+  var h='';
+  if(g.length>1)h+='<div class="expills">'+g.map(function(x){var c=tickCount(s,x.secs);return '<button class="expill '+(x.name===k?"active":"")+'" data-act="exSel" data-ex="'+esc(x.name)+'">'+esc(x.name||"Main")+' <span>'+c.d+'/'+c.t+'</span></button>';}).join("")+'</div>';
+  h+='<div class="toolbar">'+(g.length>1?'<h2>'+esc(k||"Main")+'</h2>':'')+'<span class="muted" id="exCount">'+exCountText(s)+'</span><span class="grow"></span><button class="btn sm edit-only" data-act="addSec">+ Add heading</button><button class="btn sm" data-act="resetTicks">↺ Reset ticks</button></div>';
   if(!s.exam.length)h+=empty("No headings yet. Turn on <b>Edit mode</b> to add headings and steps.");
-  if(s.id!=="cvs"&&s.exam.length===1&&!s.exam[0].items.length&&!editMode)h+=empty("This system is a placeholder. Turn on <b>✎ Edit mode</b> (top bar) to rename headings and add steps.");
-  s.exam.forEach(function(sc,si){
-    var P="systems|"+s.id+"|exam|"+si;
+  grp.secs.forEach(function(x){
+    var sc=x.sec,si=x.i,P="systems|"+s.id+"|exam|"+si;
     h+='<section class="card"><div class="cardhead"><h3 class="ed" data-path="'+P+'|title">'+esc(sc.title)+'</h3><button class="btn sm danger edit-only" data-act="delSec" data-i="'+si+'">Delete heading</button></div>';
     if(sc.rule||editMode)h+='<div class="rule"><div class="rlabel">★ My school\'s rule</div><div class="ed" data-ph="(optional) add a school rule…" data-path="'+P+'|rule">'+esc(sc.rule||"")+'</div></div>';
     h+='<div class="chks">'+sc.items.map(function(it,ii){var on=!!s.ticks[it.id];
@@ -694,7 +745,7 @@ function renderQuiz(s,key,title){
   var answered=list.filter(function(q){return qz.ans[q.id]!==undefined;});
   var correct=answered.filter(function(q){return qz.ans[q.id]===q.a;});
   var h='<div class="toolbar"><h2>'+title+'</h2><span class="grow"></span><button class="btn sm" data-act="newQ" data-k="'+key+'">+ Add MCQ</button><button class="btn sm" data-act="weakSession" data-k="'+key+'" title="Questions and topics you get wrong most">🎯 Weak-topics session</button><button class="btn sm primary" data-act="newSession" data-k="'+key+'">↻ New session</button></div>';
-  h+='<div class="scorebar">'+(qz.mode==="weak"?'<span class="chip">🎯 Weak-topics session</span>':'')+(qz.retry?'<span class="chip">Retry mode · '+list.length+' question(s)</span>':'')+'<span>Answered <b>'+answered.length+'/'+list.length+'</b> · Correct <b>'+correct.length+'</b></span><span class="muted">· showing '+qz.ids.length+' of '+pool+' in the bank'+(pool>qz.ids.length?' (rotates each session)':'')+'</span>'+(qz.retry?'<button class="btn sm" data-act="showAll" data-k="'+key+'">Show whole session</button>':'')+'</div>';
+  h+='<div class="scorebar">'+(qz.mode==="weak"?'<span class="chip">🎯 Weak-topics session</span>':'')+(qz.retry?'<span class="chip">Retry mode · '+list.length+' question(s)</span>':'')+'<span>Answered <b>'+answered.length+'/'+list.length+'</b> · Correct <b>'+correct.length+'</b></span><span class="muted">· '+(function(){var g=Object.keys(qz.gen||{}).length;return (qz.ids.length-g)+' of '+pool+' MCQs from the bank'+(g?' + '+g+' built from flashcards':'')+' (rotates each session)';})()+'</span>'+(qz.retry?'<button class="btn sm" data-act="showAll" data-k="'+key+'">Show whole session</button>':'')+'</div>';
   if(qForm&&qForm.sys===s.id&&qForm.key===key&&!qForm.id)h+=renderQForm(null);
   if(!list.length)h+=empty(pool?"No questions in this session — click <b>↻ New session</b>.":"No "+setKey(key)+" MCQs in the bank yet — add rows to the <b>MCQs</b> sheet (Set = "+setKey(key)+") or click <b>+ Add MCQ</b>.");
   list.forEach(function(q,n){
@@ -709,7 +760,7 @@ function renderQuiz(s,key,title){
 }
 function renderQ(qz,key,q,n){
   var ch=qz.ans[q.id],done=ch!==undefined,perm=qz.perm&&qz.perm[q.id]&&qz.perm[q.id].length===q.o.length?qz.perm[q.id]:q.o.map(function(_,i){return i;});
-  var h='<div class="card q" id="q-'+q.id+'"><div class="qhead"><span class="qn">Q'+(n+1)+'</span><span class="chip">'+esc(q.topic||"General")+'</span><span class="grow"></span><button class="x" data-act="editQ" data-k="'+key+'" data-id="'+q.id+'" title="Edit question">✎</button><button class="x" data-act="delQ" data-k="'+key+'" data-id="'+q.id+'" title="Delete question">🗑</button></div><p class="qtext">'+esc(q.q)+'</p><div class="opts">';
+  var h='<div class="card q" id="q-'+q.id+'"><div class="qhead"><span class="qn">Q'+(n+1)+'</span><span class="chip">'+esc(q.topic||"General")+'</span>'+(q.fc?'<span class="chip fcchip">🃏 from flashcards</span>':'')+'<span class="grow"></span>'+(q.fc?'':'<button class="x" data-act="editQ" data-k="'+key+'" data-id="'+q.id+'" title="Edit question">✎</button><button class="x" data-act="delQ" data-k="'+key+'" data-id="'+q.id+'" title="Delete question">🗑</button>')+'</div><p class="qtext">'+esc(q.q)+'</p>'+(q.fc?'<p class="muted small" style="margin-top:-6px">Which answer matches this question?</p>':'')+'<div class="opts'+(q.fc?' fcopts':'')+'">';
   perm.forEach(function(oi,pos){var c="";if(done){if(oi===q.a)c="correct";else if(oi===ch)c="wrong";}
     h+='<button class="opt '+c+'" '+(done?"disabled":"")+' data-act="ans" data-k="'+key+'" data-id="'+q.id+'" data-o="'+oi+'"><span class="L">'+LET[pos]+'</span><span>'+esc(q.o[oi])+'</span></button>';});
   h+='</div>';
@@ -746,8 +797,12 @@ function renderReport(){
   h+='<section class="card"><h3>Weakest topics <span class="muted small">(most wrong answers)</span></h3>'+(tl.length?'<table class="rtbl"><thead><tr><th>Topic</th><th>System</th><th>Answered</th><th>Wrong</th><th>Accuracy</th></tr></thead><tbody>'+tl.map(function(x){return '<tr><td>'+esc(x.topic)+'</td><td>'+esc(sysShort(x.sys))+'</td><td>'+x.n+'</td><td><b>'+x.w+'</b></td><td>'+mbar((x.n-x.w)/x.n)+'</td></tr>';}).join("")+'</tbody></table>':'<p class="muted">No wrong answers yet 🎉</p>')+'</section>';
   var qs={};att.forEach(function(a){var k=a.sys+"|"+a.qid,x=qs[k]||(qs[k]={sys:a.sys,qid:a.qid,topic:a.topic,n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});
   var ql=Object.keys(qs).map(function(k){return qs[k];}).filter(function(x){return x.w>0;}).sort(function(a,b){return (b.w-a.w)||(b.n-a.n);}).slice(0,10);
-  if(ql.length)h+='<section class="card"><h3>Most-missed questions</h3><table class="rtbl"><thead><tr><th>Question</th><th>Topic</th><th>Wrong / answered</th></tr></thead><tbody>'+ql.map(function(x){var s=S.systems[x.sys],q=s&&bankQ(s,x.qid);return '<tr><td>'+esc(q?q.q:x.qid)+'</td><td>'+esc(x.topic)+' <span class="muted small">· '+esc(sysShort(x.sys))+'</span></td><td><b>'+x.w+'</b> / '+x.n+'</td></tr>';}).join("")+'</tbody></table></section>';
+  if(ql.length)h+='<section class="card"><h3>Most-missed questions</h3><table class="rtbl"><thead><tr><th>Question</th><th>Topic</th><th>Wrong / answered</th></tr></thead><tbody>'+ql.map(function(x){return '<tr><td>'+esc(qText(x.sys,x.qid))+(String(x.qid).indexOf("fq:")===0?' <span class="chip fcchip">🃏</span>':'')+'</td><td>'+esc(x.topic)+' <span class="muted small">· '+esc(sysShort(x.sys))+'</span></td><td><b>'+x.w+'</b> / '+x.n+'</td></tr>';}).join("")+'</tbody></table></section>';
   h+='<section class="card"><h3>Recent sessions</h3><table class="rtbl"><thead><tr><th>Date</th><th>System</th><th>Set</th><th>Score</th><th>Accuracy</th></tr></thead><tbody>'+sl.slice(0,12).map(function(x){return '<tr><td>'+esc(String(x.ts).slice(0,16).replace("T"," "))+'</td><td>'+esc(sysShort(x.sys))+'</td><td>'+esc(x.set)+'</td><td>'+x.c+'/'+x.n+'</td><td>'+mbar(x.c/x.n)+'</td></tr>';}).join("")+'</tbody></table></section>';
+  var fct={},fcRev=0,fcDue=0,now=Date.now();
+  ORDER.filter(function(id){return f==="all"||id===f;}).forEach(function(id){(S.systems[id].cards||[]).forEach(function(c){var st=S.fc[fcKey(id,c.id)];if(!st)return;fcRev++;if(st.d<=now)fcDue++;var k=id+"|"+c.topic,x=fct[k]||(fct[k]={sys:id,topic:c.topic,sec:c.sec,n:0,l:0});x.n++;x.l+=st.l;});});
+  if(fcRev){var fl=Object.keys(fct).map(function(k){return fct[k];}).filter(function(x){return x.l>0;}).sort(function(a,b){return (b.l-a.l)||(a.n-b.n);}).slice(0,10);
+    h+='<section class="card"><h3>Flashcards</h3><p class="muted small" style="margin:4px 0 8px">'+fcRev+' cards studied · '+fcDue+' due now. Hardest topics = most “Again” presses.</p>'+(fl.length?'<table class="rtbl"><thead><tr><th>Topic</th><th>System</th><th>Cards studied</th><th>“Again” presses</th><th></th></tr></thead><tbody>'+fl.map(function(x){return '<tr><td>'+esc(x.topic)+'</td><td>'+esc(sysShort(x.sys))+'</td><td>'+x.n+'</td><td><b>'+x.l+'</b></td><td><button class="btn sm" data-act="repFc" data-sys="'+x.sys+'" data-f="'+esc("top:"+x.sec+"|"+x.topic)+'">🃏 Study</button></td></tr>';}).join("")+'</tbody></table>':'<p class="muted">No lapses yet.</p>')+'</section>';}
   var hx=S.hxScores.filter(function(x){return f==="all"||x.sys===f;}).slice(-10).reverse();
   if(hx.length)h+='<section class="card"><h3>History-taking practice</h3><table class="rtbl"><thead><tr><th>Date</th><th>Patient</th><th>Score</th><th>Missed</th></tr></thead><tbody>'+hx.map(function(x){return '<tr><td>'+esc(String(x.ts).slice(0,10))+'</td><td>'+esc(x.patient)+' <span class="muted small">· '+esc(sysShort(x.sys))+'</span></td><td>'+mbar(x.total?x.score/x.total:0)+'</td><td class="small muted">'+esc(x.missed)+'</td></tr>';}).join("")+'</tbody></table></section>';
   return h;
@@ -851,12 +906,15 @@ document.addEventListener("click",function(e){
     case "edit":editMode=!editMode;render();toast(editMode?"Edit mode on — click dashed text to edit":"Edit mode off");break;
     case "export":exportWorkbook();break;
     case "csv":exportCSV();break;
+    case "repFc":S.ui.sys=d.sys;S.ui.tab="G";S.ui.fc=S.ui.fc||{};S.ui.fc[d.sys]=d.f;S.ui.fcMode="browse";fcBuild(S.systems[d.sys],"browse");save(true);render();window.scrollTo(0,0);break;
     case "discardEdits":if(C&&confirm("Discard your local content edits and reload the published workbook? (Your answers/progress are kept.)")){applyContent(C);finishBoot();}break;
     case "repWeak":S.ui.sys=d.sys;S.ui.tab="B";var ws_=S.systems[d.sys];newSession(ws_,"quizB","weak");save();render();window.scrollTo(0,0);break;
     case "newAll":if(!confirm("Start new MCQ sessions in every system? Current answers are cleared from view — your logged history is kept."))return;ORDER.forEach(function(id){newSession(S.systems[id],"quizB","rotate");newSession(S.systems[id],"quizD","rotate");});save();render();toast("New sessions started ✓");break;
     case "import":$("#importFile").click();break;
-    case "resetTicks":if(confirm("Untick all examination steps for "+s.short+"?")){s.ticks={};save();rerenderKeepScroll();}break;
-    case "addSec":s.exam.push({id:uid(),title:(s.exam.length+1)+". New heading",items:[],rule:"",info:"",template:""});save();rerenderKeepScroll();break;
+    case "resetTicks":var rg=curGroup(s);if(confirm("Untick all steps in "+(rg.name||s.short)+"?")){rg.secs.forEach(function(x){x.sec.items.forEach(function(it){delete s.ticks[it.id];});});save();rerenderKeepScroll();}break;
+    case "exSel":S.ui.exam=S.ui.exam||{};S.ui.exam[s.id]=d.ex;save(true);rerenderKeepScroll();break;
+    case "exNav":S.ui.sys=d.sys;S.ui.tab="A";S.ui.exam=S.ui.exam||{};S.ui.exam[d.sys]=d.ex;qForm=null;save(true);render();window.scrollTo(0,0);break;
+    case "addSec":s.exam.push({id:uid(),exam:curExam(s),title:"New heading",items:[],rule:"",info:"",template:""});save();rerenderKeepScroll();break;
     case "delSec":if(confirm("Delete this heading and its steps?")){s.exam.splice(+d.i,1);save();rerenderKeepScroll();}break;
     case "addItem":s.exam[+d.i].items.push({id:uid(),text:"New step"});save();rerenderKeepScroll();break;
     case "delItem":s.exam[+d.i].items.splice(+d.j,1);save();rerenderKeepScroll();break;
@@ -933,7 +991,7 @@ document.addEventListener("change",function(e){
   if(el.id==="importFile"){doImport(el);return;}
   if(el.dataset.bind&&(el.type==="checkbox"||el.tagName==="SELECT")){
     var v=el.type==="checkbox"?el.checked:el.value;setPath(el.dataset.bind,v);
-    if(el.type==="checkbox"){var row=el.closest(".chk");if(row)row.classList.toggle("done",v);updateProgress();}
+    if(el.type==="checkbox"){var row=el.closest(".chk");if(row)row.classList.toggle("done",v);updateProgress();renderSide();}
     save();return;
   }
   if(el.dataset.actInput==="repSys"){rep.sys=el.value;renderMain();return;}
@@ -1061,6 +1119,147 @@ document.addEventListener("click",function(e){
     case "hxDelQ":s.hx.questions.splice(+d.i,1);save();rerenderKeepScroll();break;
   }
 });
+
+/* ================= FLASHCARDS (tab G) + flashcard-built MCQs ================= */
+var fcSess={};   // per system: {key, ids, idx, flip, done}
+var DAY=864e5;
+function fcKey(sys,id){return sys+"|"+id;}
+function fcState(sys,id){return S.fc[fcKey(sys,id)];}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function fcNewLeft(){var n=parseInt(S.settings.NewFlashcardsPerDay,10);if(!(n>=0))n=20;return Math.max(0,n-(S.fcNew[todayStr()]||0));}
+function fcFilterVal(s){S.ui.fc=S.ui.fc||{};return S.ui.fc[s.id]||"all";}
+function fcCards(s){
+  var f=fcFilterVal(s),low=!!S.ui.fcLow;
+  return (s.cards||[]).filter(function(c){
+    if(!c.active||!c.back)return false;if(c.low&&!low)return false;
+    if(f==="all")return true;
+    if(f.indexOf("sec:")===0)return c.sec===f.slice(4);
+    if(f.indexOf("top:")===0)return (c.sec+"|"+c.topic)===f.slice(4);
+    return true;});
+}
+function fcCounts(s,list){
+  list=list||fcCards(s);var now=Date.now(),n=0,d=0,l=0;
+  list.forEach(function(c){var st=fcState(s.id,c.id);if(!st)n++;else if(st.d<=now)d++;else l++;});
+  return {n:n,d:d,l:l,t:list.length};
+}
+function fcNext(st,r){
+  st=st?JSON.parse(JSON.stringify(st)):{r:0,l:0,e:2.5,i:0};var now=Date.now();
+  if(r===1){st.l++;st.r=0;st.i=0;st.e=Math.max(1.3,st.e-0.2);st.d=now+60000;}
+  else{
+    if(r===2){st.i=Math.max(1,Math.round((st.i||1)*1.2));st.e=Math.max(1.3,st.e-0.15);}
+    else if(r===3){st.i=st.r===0?1:(st.r===1?3:Math.round(Math.max(st.i,1)*st.e));}
+    else{st.i=st.r===0?4:Math.round(Math.max(st.i,1)*st.e*1.3);st.e=st.e+0.15;}
+    st.r++;st.d=now+st.i*DAY;
+  }
+  st.last=r;st.t=new Date().toISOString();return st;
+}
+function fcIvl(st){return st.i?st.i+"d":"<1 min";}
+function fcBuild(s,mode){
+  var list=fcCards(s),now=Date.now(),ids;
+  if(mode==="browse"){ids=list.map(function(c){return c.id;});if(S.ui.fcShuffle)shuffle(ids);}
+  else{
+    var due=list.filter(function(c){var st=fcState(s.id,c.id);return st&&st.d<=now;}).sort(function(a,b){return fcState(s.id,a.id).d-fcState(s.id,b.id).d;});
+    var fresh=list.filter(function(c){return !fcState(s.id,c.id);}).slice(0,fcNewLeft());
+    ids=due.concat(fresh).map(function(c){return c.id;});
+  }
+  fcSess[s.id]={mode:mode,key:fcFilterVal(s)+"|"+(S.ui.fcLow?1:0),ids:ids,idx:0,flip:false,rated:0};
+  return fcSess[s.id];
+}
+function cardById(s,id){var cs=s.cards||[];for(var i=0;i<cs.length;i++)if(cs[i].id===id)return cs[i];return null;}
+function renderFlashcards(s){
+  S.ui.fcMode=S.ui.fcMode||"study";
+  var cards=s.cards||[];
+  if(!cards.length)return '<div class="toolbar"><h2>Flashcards</h2></div>'+empty("No flashcards for this system yet — add rows to the <b>Flashcards</b> sheet.");
+  var ss=fcSess[s.id];
+  if(!ss||ss.mode!==S.ui.fcMode||ss.key!==fcFilterVal(s)+"|"+(S.ui.fcLow?1:0))ss=fcBuild(s,S.ui.fcMode);
+  var secs=[],tops={};cards.forEach(function(c){if(!c.active||(c.low&&!S.ui.fcLow))return;if(!tops[c.sec]){tops[c.sec]=[];secs.push(c.sec);}if(tops[c.sec].indexOf(c.topic)<0)tops[c.sec].push(c.topic);});
+  var f=fcFilterVal(s),cnt=fcCounts(s);
+  var sel='<select class="nsel fcsel" data-act-input="fcFilter"><option value="all">All topics</option>'+secs.map(function(sec){
+    return '<optgroup label="'+esc(sec)+'"><option value="sec:'+esc(sec)+'" '+(f==="sec:"+sec?"selected":"")+'>All of '+esc(sec)+'</option>'+(tops[sec].length>1||tops[sec][0]!==sec?tops[sec].map(function(t){var v="top:"+sec+"|"+t;return '<option value="'+esc(v)+'" '+(f===v?"selected":"")+'>'+esc(t)+'</option>';}).join(""):"")+'</optgroup>';}).join("")+'</select>';
+  var h='<div class="toolbar"><h2>Flashcards</h2>'+sel+'<span class="grow"></span><div class="seg"><button class="'+(S.ui.fcMode==="study"?"on":"")+'" data-act="fcMode" data-m="study">Study (spaced)</button><button class="'+(S.ui.fcMode==="browse"?"on":"")+'" data-act="fcMode" data-m="browse">Browse</button></div></div>';
+  h+='<div class="scorebar"><span class="chip">Due '+cnt.d+'</span><span class="chip">New '+cnt.n+'</span><span>Learned <b>'+cnt.l+'</b> of '+cnt.t+'</span><label class="small"><input type="checkbox" data-act-input="fcLow" '+(S.ui.fcLow?"checked":"")+'> include low-yield cards</label>'+(S.ui.fcMode==="browse"?'<label class="small"><input type="checkbox" data-act-input="fcShuffle" '+(S.ui.fcShuffle?"checked":"")+'> shuffle</label>':'')+'</div>';
+  if(ss.idx>=ss.ids.length){
+    var nl=fcNewLeft();
+    h+='<section class="card final"><div class="big">'+(ss.rated?'🎉':'✓')+'</div><div><b>'+(S.ui.fcMode==="study"?(ss.rated?"Done for now — "+ss.rated+" card(s) reviewed.":"Nothing due right now."):"End of this topic.")+'</b></div><div class="muted small">'+(S.ui.fcMode==="study"?(nl?nl+" new card(s) left for today.":"Today’s new-card limit is reached (Settings → NewFlashcardsPerDay)."):"")+'</div><div class="row"><button class="btn primary" data-act="fcRestart">↻ Start again</button>'+(S.ui.fcMode==="study"?'<button class="btn" data-act="fcMode" data-m="browse">Browse this topic</button>':'')+'</div></section>';
+    return h;
+  }
+  var c=cardById(s,ss.ids[ss.idx]);if(!c){ss.idx++;return renderFlashcards(s);}
+  var st=fcState(s.id,c.id);
+  h+='<div class="fcwrap"><div class="fccard '+(ss.flip?"flipped":"")+'" data-act="fcFlip"><div class="fcmeta"><span class="chip">'+esc(c.topic)+'</span><span class="muted small">'+(ss.idx+1)+' / '+ss.ids.length+(st?' · seen '+(st.r+st.l)+'×':' · new')+'</span></div><div class="fcfront">'+esc(c.front)+'</div>';
+  if(ss.flip){
+    h+='<div class="fcback">'+esc(c.back)+'</div>'+(c.notes?'<details class="fcnotes"><summary>Notes</summary><div>'+esc(c.notes)+'</div></details>':'')+(c.source?'<div class="fcsrc">📖 '+esc(c.source)+'</div>':'');
+  }else h+='<div class="muted small fchint">Tap / press Space to show the answer</div>';
+  h+='</div>';
+  if(ss.flip){
+    h+='<div class="fcrate">'+[[1,"Again"],[2,"Hard"],[3,"Good"],[4,"Easy"]].map(function(x){return '<button class="btn r'+x[0]+'" data-act="fcRate" data-r="'+x[0]+'"><b>'+x[1]+'</b><span>'+fcIvl(fcNext(st,x[0]))+'</span></button>';}).join("")+'</div><div class="muted small" style="text-align:center;margin-top:6px">Keys: 1 Again · 2 Hard · 3 Good · 4 Easy</div>';
+  }else h+='<div class="row center"><button class="btn primary" data-act="fcFlip">Show answer</button>'+(S.ui.fcMode==="browse"?'<button class="btn" data-act="fcSkip">Skip ▶</button>':'')+'</div>';
+  h+='<div class="row center"><button class="btn sm" data-act="fcToNB">+ Add to Error Notebook</button></div></div>';
+  return h;
+}
+function fcRate(s,r){
+  var ss=fcSess[s.id];if(!ss)return;var id=ss.ids[ss.idx],c=cardById(s,id);if(!c)return;
+  var k=fcKey(s.id,id),was=S.fc[k];
+  if(!was){var t=todayStr();S.fcNew[t]=(S.fcNew[t]||0)+1;}
+  S.fc[k]=fcNext(was,r);
+  if(r===1&&ss.mode==="study")ss.ids.push(id);
+  ss.idx++;ss.flip=false;ss.rated++;
+  postLog({type:"flashcard",sys:s.id,cardId:id,topic:c.topic,rating:["","Again","Hard","Good","Easy"][r],ts:new Date().toISOString()});
+  save(true);renderMain();renderSide();
+}
+document.addEventListener("keydown",function(e){
+  if(!S||S.ui.tab!=="G"||ORDER.indexOf(S.ui.sys)<0)return;
+  var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable))return;
+  var s=S.systems[S.ui.sys],ss=fcSess[s.id];if(!ss||ss.idx>=ss.ids.length)return;
+  if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!ss.flip){ss.flip=true;renderMain();}}
+  else if(ss.flip&&/^[1-4]$/.test(e.key)){e.preventDefault();fcRate(s,+e.key);}
+});
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;if(a.indexOf("fc")!==0)return;
+  var s=S.systems[S.ui.sys];if(!s)return;var ss=fcSess[s.id];
+  switch(a){
+    case "fcFlip":if(ss&&!ss.flip){ss.flip=true;renderMain();}break;
+    case "fcRate":fcRate(s,+b.dataset.r);break;
+    case "fcSkip":if(ss){ss.idx++;ss.flip=false;renderMain();}break;
+    case "fcMode":S.ui.fcMode=b.dataset.m;fcBuild(s,S.ui.fcMode);save(true);renderMain();break;
+    case "fcRestart":fcBuild(s,S.ui.fcMode);renderMain();break;
+    case "fcToNB":if(!ss)return;var c=cardById(s,ss.ids[ss.idx]);if(!c)return;
+      S.notebook.unshift({id:uid(),system:s.id,step:c.topic,did:"Flashcard: "+c.front,correct:c.back,whyType:"",whyText:"",rule:"",created:new Date().toISOString().slice(0,10)});
+      save(true);renderSide();toast("Added to Error Notebook ✓");break;
+  }
+});
+document.addEventListener("change",function(e){
+  var el=e.target;if(!el.dataset||!el.dataset.actInput)return;var s=S.systems[S.ui.sys];if(!s)return;
+  if(el.dataset.actInput==="fcFilter"){S.ui.fc=S.ui.fc||{};S.ui.fc[s.id]=el.value;fcBuild(s,S.ui.fcMode||"study");save(true);renderMain();}
+  else if(el.dataset.actInput==="fcLow"){S.ui.fcLow=el.checked;fcBuild(s,S.ui.fcMode||"study");save(true);renderMain();}
+  else if(el.dataset.actInput==="fcShuffle"){S.ui.fcShuffle=el.checked;fcBuild(s,"browse");save(true);renderMain();}
+});
+
+/* ---- flashcard → MCQ ---- */
+var FC_STOP={};"the and with from that this which what when where have been into than then they their there these those other more most less also only over under your will would should could does about after before while within without between because each such very much many some what which".split(" ").forEach(function(w){FC_STOP[w]=1;});
+function fcWords(t){var o={};String(t).toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(" ").forEach(function(w){if(w.length>=4&&!FC_STOP[w])o[w]=1;});return o;}
+function fcJac(a,b){var i=0,u=0,k;for(k in a){u++;if(b[k])i++;}for(k in b)if(!a[k])u++;return u?i/u:0;}
+function fcMakeMcq(s,card){
+  var cw=fcWords(card.back),fw=fcWords(card.front),L=card.back.length;
+  var cand=(s.cards||[]).filter(function(c){return c.id!==card.id&&c.active&&c.back&&c.back.length>=L*0.45&&c.back.length<=Math.max(L*2.2,120)&&c.back.length<=340&&c.back.trim()!==card.back.trim();})
+    .map(function(c){return {c:c,p:(c.sec===card.sec&&c.topic!==card.topic)?0:(c.sec!==card.sec?1:2),r:Math.random()};})
+    .filter(function(x){return fcJac(cw,fcWords(x.c.back))<0.25&&fcJac(fw,fcWords(x.c.front))<0.5;});
+  cand.sort(function(a,b){return (a.p-b.p)||(a.r-b.r);});
+  var ds=cand.slice(0,3);if(ds.length<3)return null;
+  var opts=[card.back].concat(ds.map(function(x){return x.c.back;})),idx=shuffle([0,1,2,3]);
+  return {id:"fq:"+card.id,fc:true,cardId:card.id,topic:card.topic,set:"Flashcard",q:card.front,o:idx.map(function(i){return opts[i];}),a:idx.indexOf(0),
+    exp:(card.source?"📖 "+card.source:"From the JIM flashcard deck")+(card.notes?"\n"+card.notes:""),active:true};
+}
+function fcMcqPool(s){return (s.cards||[]).filter(function(c){return c.active&&c.mcq&&!c.low&&c.back;});}
+function fcPickMcqs(s,n,mode){
+  if(n<=0)return [];
+  var st=qStats(),ts=tStats();
+  var sc=fcMcqPool(s).map(function(c){var qid="fq:"+c.id,x=st[qk(s.id,qid)]||{n:0,w:0},t=ts[s.id+"|"+c.topic]||{n:0,w:0};return {c:c,seen:S.seen[qk(s.id,qid)]||0,qr:x.n?x.w/x.n:0,qw:x.w,tr:t.n?t.w/t.n:0,r:Math.random()};});
+  if(mode==="weak")sc.sort(function(a,b){return (b.qr-a.qr)||(b.tr-a.tr)||(b.qw-a.qw)||(a.seen-b.seen)||(a.r-b.r);});
+  else sc.sort(function(a,b){return (a.seen-b.seen)||(a.r-b.r);});
+  var out=[];for(var i=0;i<sc.length&&out.length<n;i++){var m=fcMakeMcq(s,sc[i].c);if(m)out.push(m);}
+  return out;
+}
+function qText(sys,qid){var s=S.systems[sys];if(!s)return qid;if(String(qid).indexOf("fq:")===0){var c=cardById(s,qid.slice(3));return c?c.front:qid;}var q=bankQ(s,qid);return q?q.q:qid;}
 
 boot();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
