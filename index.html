@@ -242,6 +242,27 @@ body.editing .editbanner{display:block}
 .fcrate .r1{border-color:#e2a3a3;color:#9b2c2c}.fcrate .r2{border-color:#e8cf95;color:#7a5b00}.fcrate .r3{border-color:#a8d5bd;color:#2f7d5a}.fcrate .r4{border-color:#9fc3e6;color:#2a5f8f}
 .fcchip{background:#eef3fb;color:#2a5f8f}
 .fcopts .opt span:last-child{white-space:pre-wrap;font-size:14px}
+
+/* matching */
+.msize{max-width:130px;min-width:110px;flex:none!important}
+.mrev{display:inline-flex;gap:5px;align-items:center}
+.mhead{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:0 4px 6px}
+.mgrid{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.mleft,.mright{border-radius:12px;padding:11px 14px;font-size:14.5px;line-height:1.4;display:flex;gap:10px;align-items:center}
+.mleft{background:#fff;border:1px solid var(--line)}
+.mnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-s);color:var(--accent-d);font-size:12px;font-weight:700;display:grid;place-items:center}
+.mright{background:#fdf6f8;border:1.5px dashed #d8a9b7;cursor:pointer;justify-content:space-between;user-select:none;transition:.12s}
+.mright:hover{border-color:var(--accent)}
+.mright.sel{background:var(--accent-s);border:2px solid var(--accent);box-shadow:0 0 0 3px rgba(168,67,95,.15)}
+.mright.over{border:2px solid var(--accent);background:#fff}
+.mright.drag{opacity:.45}
+.mright.ok{background:var(--ok-s);border:1.5px solid var(--ok);cursor:default}
+.mright.bad{background:var(--bad-s);border:1.5px solid var(--bad);cursor:default}
+.mright.locked{cursor:default}
+.mgrip{color:#c49aa8;font-size:15px;flex:none}
+.mtick{color:var(--ok);flex:none}.mx{color:var(--bad);flex:none}
+@media(max-width:600px){.mrow{grid-template-columns:1fr;gap:4px;padding-bottom:6px;border-bottom:1px dashed var(--line)}.mhead{display:none}}
 @media print{header.top,nav.side,.tabs,.btn,.x{display:none!important}.layout{display:block}}
 </style>
 </head>
@@ -289,7 +310,7 @@ var BASE_BUF=null;     // raw bytes of the last loaded workbook (kept so downloa
 var CONTENT_FIELDS=["short","name","exam","bank","kase","findings","checklist","hx","cards"];
 var rep={sys:"all"};
 
-function userBlank(){return {ticks:{},notes:{},quizB:null,quizD:null,caseAns:{},caseStage:1,caseShown:{},checks:{},hxLog:[],hxAsked:{},hxMeta:{},hxDone:false,hxAns:{},hxShown:{},hxAdded:false};}
+function userBlank(){return {match:null,ticks:{},notes:{},quizB:null,quizD:null,caseAns:{},caseStage:1,caseShown:{},checks:{},hxLog:[],hxAsked:{},hxMeta:{},hxDone:false,hxAns:{},hxShown:{},hxAdded:false};}
 function ensureUser(s){var b=userBlank();for(var k in b)if(s[k]===undefined)s[k]=b[k];}
 function str(v){return v==null?"":String(v);}
 function yes(v){return /^(y|yes|true|1)$/i.test(str(v).trim());}
@@ -694,7 +715,7 @@ function renderMain(){
     return;
   }
   var s=S.systems[S.ui.sys],p=prog(s);
-  var tabs=[["A","Exam"],["B","MCQs + Case"],["C","Findings"],["D","Final Check"],["E","Notebook"],["F","History"],["G","Flashcards"]];
+  var tabs=[["A","Exam"],["B","MCQs + Case"],["C","Findings"],["D","Final Check"],["E","Notebook"],["F","History"],["G","Flashcards"],["H","Matching"]];
   var h='<div class="phead"><div class="eyebrow">System '+(ORDER.indexOf(s.id)+1)+' · Macleod\'s chapter order</div><h1 class="ed" data-path="systems|'+s.id+'|name">'+esc(s.name)+'</h1><div class="pwrap"><div class="bar big"><i id="pbm" style="width:'+p.pct+'%"></i></div><span id="pmm" class="muted small">'+ptext(p)+'</span></div></div>';
   h+='<div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.ui.tab===t[0]?"active":"")+'" data-act="tab" data-tab="'+t[0]+'"><b>'+t[0]+'</b> '+t[1]+'</button>';}).join("")+'</div><div class="panel">';
   switch(S.ui.tab){
@@ -706,6 +727,7 @@ function renderMain(){
       h+='<div class="toolbar"><h2>Error Notebook</h2></div><p class="muted small" style="margin-top:-6px">This is the same master notebook as in the sidebar — filtered to '+esc(s.short)+'. Choose “All systems” to see everything.</p>'+renderNotebook();break;
     case "F":h+=renderHx(s);break;
     case "G":h+=renderFlashcards(s);break;
+    case "H":h+=renderMatching(s);break;
     default:h+=renderExam(s);
   }
   m.innerHTML=h+'</div>';
@@ -1259,7 +1281,105 @@ function fcPickMcqs(s,n,mode){
   var out=[];for(var i=0;i<sc.length&&out.length<n;i++){var m=fcMakeMcq(s,sc[i].c);if(m)out.push(m);}
   return out;
 }
-function qText(sys,qid){var s=S.systems[sys];if(!s)return qid;if(String(qid).indexOf("fq:")===0){var c=cardById(s,qid.slice(3));return c?c.front:qid;}var q=bankQ(s,qid);return q?q.q:qid;}
+function qText(sys,qid){var s=S.systems[sys];if(!s)return qid;if(String(qid).indexOf("m:")===0){var f=mMap(s)[qid.slice(2)];return f?"Match: "+f.finding:qid;}if(String(qid).indexOf("fq:")===0){var c=cardById(s,qid.slice(3));return c?c.front:qid;}var q=bankQ(s,qid);return q?q.q:qid;}
+
+/* ================= MATCHING (tab H) — findings ⇄ what they suggest ================= */
+function mKey(f){return hashStr(str(f.finding).trim()+"|"+str(f.suggests).trim());}
+function mItems(s){return (s.findings||[]).filter(function(f){return str(f.finding).trim()&&str(f.suggests).trim();});}
+function mMap(s){var m={};mItems(s).forEach(function(f){m[mKey(f)]=f;});return m;}
+function mLeft(f,rev){return rev?f.suggests:f.finding;}
+function mRight(f,rev){return rev?f.finding:f.suggests;}
+function mFixed(order){var n=0;order.forEach(function(v,i){if(v===i)n++;});return n;}
+function mShuffleOrder(idx){
+  // shuffle the values at the given positions so (almost) none starts in its correct place
+  var vals=idx.map(function(i){return i;}),best=null,bf=1e9;
+  for(var t=0;t<40;t++){var v=shuffle(vals.slice()),f=0;v.forEach(function(x,j){if(x===idx[j])f++;});if(f<bf){bf=f;best=v;}if(f===0)break;}
+  return best||vals;
+}
+function mNew(s,mode){
+  var items=mItems(s),st=qStats();
+  var sc=items.map(function(f){var k=mKey(f),x=st[qk(s.id,"m:"+k)]||{n:0,w:0};return {k:k,seen:S.seen[qk(s.id,"m:"+k)]||0,wr:x.n?x.w/x.n:0,w:x.w,r:Math.random()};});
+  var weak=mode==="weak"&&sc.some(function(x){return x.w>0;});
+  if(weak)sc.sort(function(a,b){return (b.wr-a.wr)||(b.w-a.w)||(a.seen-b.seen)||(a.r-b.r);});
+  else sc.sort(function(a,b){return (a.seen-b.seen)||(a.r-b.r);});
+  var n=S.ui.mN==="all"?sc.length:Math.min(parseInt(S.ui.mN,10)||6,sc.length);
+  var keys=shuffle(sc.slice(0,n).map(function(x){return x.k;}));
+  keys.forEach(function(k){var q=qk(s.id,"m:"+k);S.seen[q]=(S.seen[q]||0)+1;});
+  var pos=keys.map(function(_,i){return i;});
+  s.match={sid:uid(),keys:keys,order:keys.length>1?mShuffleOrder(pos):pos,sel:null,checked:false,revealed:false,locked:{},round:1,mode:weak?"weak":"rotate",rev:!!S.ui.mRev};
+  return mode!=="weak"||weak;
+}
+function mValid(s){var m=s.match;if(!m||!m.keys||!m.keys.length||m.rev!==!!S.ui.mRev)return false;var mp=mMap(s);return m.keys.every(function(k){return !!mp[k];});}
+function mRowOk(s,i,mp){var m=s.match;var placed=mp[m.keys[m.order[i]]],want=mp[m.keys[i]];return !!placed&&!!want&&str(mRight(placed,m.rev)).trim()===str(mRight(want,m.rev)).trim();}
+function renderMatching(s){
+  var items=mItems(s);
+  var h='<div class="toolbar"><h2>Matching</h2><span class="grow"></span>'+
+    '<select class="nsel msize" data-act-input="mN" title="Pairs per round">'+["4","6","8","10","all"].map(function(v){var cur=String(S.ui.mN||"6");return '<option value="'+v+'" '+(cur===v?"selected":"")+'>'+(v==="all"?"All pairs":v+" pairs")+'</option>';}).join("")+'</select>'+
+    '<label class="small mrev"><input type="checkbox" data-act-input="mRev" '+(S.ui.mRev?"checked":"")+'> Reverse (diagnosis → finding)</label>'+
+    '<button class="btn sm" data-act="mWeak">🎯 Weak round</button><button class="btn sm primary" data-act="mNew">↻ New round</button></div>';
+  if(items.length<2)return h+empty("Add at least 2 rows to the <b>Findings</b> tab (or the Findings sheet) to play.");
+  if(!mValid(s)){mNew(s,"rotate");saveSoon();}
+  var m=s.match,mp=mMap(s),n=m.keys.length;
+  var okN=0;for(var i=0;i<n;i++)if(mRowOk(s,i,mp))okN++;
+  h+='<p class="muted small" style="margin:-4px 0 12px">'+(m.checked?(m.revealed?"Answers shown.":"Green = correct, red = wrong. Locked rows stay put when you retry."):"Tap two answers on the right to swap them"+(window.matchMedia&&matchMedia("(pointer:fine)").matches?" (or drag one onto another)":"")+" until each lines up with its "+(m.rev?"diagnosis":"finding")+". Then press <b>Check</b>.")+(m.mode==="weak"?' <span class="chip">🎯 Weak round</span>':'')+(m.round>1?' <span class="chip">Retry '+(m.round-1)+'</span>':'')+'</p>';
+  h+='<div class="mhead"><span>'+(m.rev?"What it suggests":"Finding")+'</span><span>'+(m.rev?"Finding":"What it suggests")+'</span></div><div class="mgrid">';
+  for(var r=0;r<n;r++){
+    var left=mp[m.keys[r]],right=mp[m.keys[m.order[r]]],ok=m.checked&&mRowOk(s,r,mp),bad=m.checked&&!ok,lock=!!m.locked[r];
+    h+='<div class="mrow"><div class="mleft"><span class="mnum">'+(r+1)+'</span><span>'+esc(mLeft(left,m.rev))+'</span></div>'+
+      '<div class="mright'+(m.sel===r?" sel":"")+(ok?" ok":"")+(bad?" bad":"")+(lock?" locked":"")+'" '+((!m.checked&&!lock)?'draggable="true" data-act="mSel" data-i="'+r+'"':'')+' data-mi="'+r+'"><span>'+esc(mRight(right,m.rev))+'</span>'+(ok?'<b class="mtick">✓</b>':bad?'<b class="mx">✗</b>':(lock?'<b class="mtick">🔒</b>':'<span class="mgrip">⇅</span>'))+'</div></div>';
+  }
+  h+='</div>';
+  if(!m.checked)h+='<div class="row center"><button class="btn primary" data-act="mCheck">✓ Check answers</button></div>';
+  else{
+    var pct=Math.round(okN/n*100);
+    h+='<div class="card final"><div class="rlabel">'+(m.revealed?"Answers":"Round score")+'</div><div class="big">'+okN+'/'+n+' <small>('+pct+'%)</small></div><div class="muted">'+(okN===n?(m.revealed?"Study the correct pairs, then start a new round.":"Perfect match! 🎉"):"Logged to your report.")+'</div><div class="row">'+
+      (okN<n&&!m.revealed?'<button class="btn primary" data-act="mRetry">Retry wrong ones</button><button class="btn" data-act="mReveal">Show answers</button>':'')+
+      '<button class="btn'+(okN===n||m.revealed?" primary":"")+'" data-act="mNew">↻ New round</button></div></div>';
+  }
+  return h;
+}
+function mSwap(s,a,b){var m=s.match;if(a===b||m.checked||m.locked[a]||m.locked[b])return;var t=m.order[a];m.order[a]=m.order[b];m.order[b]=t;m.sel=null;save(true);rerenderKeepScroll();}
+function mCheck(s){
+  var m=s.match,mp=mMap(s);m.checked=true;m.sel=null;
+  m.keys.forEach(function(k,i){if(m.locked[i])return;var ok=mRowOk(s,i,mp),placed=mp[m.keys[m.order[i]]],want=mp[k];
+    var e={id:uid(),ts:new Date().toISOString(),sid:m.sid,sys:s.id,set:"Matching",qid:"m:"+k,topic:"Findings matching",
+      chosen:str(mRight(placed,m.rev)).slice(0,80),correct:str(mRight(want,m.rev)).slice(0,80),result:ok?"Correct":"Wrong",retry:m.round>1?"Yes":"No"};
+    S.log.push(e);postLog({type:"attempt",attempt:e,question:mLeft(want,m.rev),chosenText:e.chosen,correctText:e.correct});});
+  save();rerenderKeepScroll();
+}
+function mRetry(s){
+  var m=s.match,mp=mMap(s),wrong=[];
+  m.keys.forEach(function(_,i){if(mRowOk(s,i,mp))m.locked[i]=true;else wrong.push(i);});
+  if(wrong.length>1){var vals=wrong.map(function(i){return m.order[i];}),best=null,bf=1e9;
+    for(var t=0;t<40;t++){var v=shuffle(vals.slice());var tmp=m.order.slice();wrong.forEach(function(p,j){tmp[p]=v[j];});var f=0;wrong.forEach(function(p){var pl=mp[m.keys[tmp[p]]],w=mp[m.keys[p]];if(str(mRight(pl,m.rev)).trim()===str(mRight(w,m.rev)).trim())f++;});if(f<bf){bf=f;best=tmp;}if(f===0)break;}
+    m.order=best;}
+  m.checked=false;m.round++;m.sel=null;save(true);rerenderKeepScroll();
+}
+function mReveal(s){var m=s.match;m.order=m.keys.map(function(_,i){return i;});m.revealed=true;m.checked=true;save(true);rerenderKeepScroll();}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;if(a.charAt(0)!=="m"||!/^m[A-Z]/.test(a))return;
+  var s=S.systems[S.ui.sys];if(!s)return;
+  switch(a){
+    case "mSel":var i=+b.dataset.i,m=s.match;if(m.checked||m.locked[i])return;
+      if(m.sel===null||m.sel===undefined){m.sel=i;rerenderKeepScroll();}else if(m.sel===i){m.sel=null;rerenderKeepScroll();}else mSwap(s,m.sel,i);break;
+    case "mCheck":mCheck(s);break;
+    case "mRetry":mRetry(s);break;
+    case "mReveal":mReveal(s);break;
+    case "mNew":mNew(s,"rotate");save(true);rerenderKeepScroll();break;
+    case "mWeak":var okW=mNew(s,"weak");save(true);rerenderKeepScroll();toast(okW?"🎯 Weak round: the pairs you miss most":"No wrong matches logged yet — showing a normal round");break;
+  }
+});
+document.addEventListener("change",function(e){
+  var el=e.target;if(!el.dataset||!el.dataset.actInput)return;var s=S.systems[S.ui.sys];if(!s)return;
+  if(el.dataset.actInput==="mN"){S.ui.mN=el.value;mNew(s,"rotate");save(true);renderMain();}
+  else if(el.dataset.actInput==="mRev"){S.ui.mRev=el.checked;mNew(s,"rotate");save(true);renderMain();}
+});
+// drag a right-hand answer onto another to swap them (mouse / trackpad)
+var mDragFrom=null;
+document.addEventListener("dragstart",function(e){var el=e.target.closest&&e.target.closest(".mright[draggable]");if(!el)return;mDragFrom=+el.dataset.mi;el.classList.add("drag");try{e.dataTransfer.setData("text/plain",String(mDragFrom));e.dataTransfer.effectAllowed="move";}catch(x){}});
+document.addEventListener("dragover",function(e){var el=e.target.closest&&e.target.closest(".mright[draggable]");if(el&&mDragFrom!==null){e.preventDefault();document.querySelectorAll(".mright.over").forEach(function(x){if(x!==el)x.classList.remove("over");});el.classList.add("over");}});
+document.addEventListener("drop",function(e){var el=e.target.closest&&e.target.closest(".mright[draggable]");if(!el||mDragFrom===null)return;e.preventDefault();var s=S.systems[S.ui.sys],to=+el.dataset.mi,from=mDragFrom;mDragFrom=null;if(s&&s.match){s.match.sel=null;mSwap(s,from,to);}});
+document.addEventListener("dragend",function(){mDragFrom=null;document.querySelectorAll(".mright.drag,.mright.over").forEach(function(x){x.classList.remove("drag","over");});});
 
 boot();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
