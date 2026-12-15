@@ -41,7 +41,7 @@ nav.side{position:sticky;top:78px;align-self:start;display:flex;flex-direction:c
 .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:4px}
 .pwrap{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:14px;margin-bottom:18px;scrollbar-width:thin}
-.tab{white-space:nowrap;border:0;background:transparent;padding:9px 14px;border-radius:10px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+.tab{white-space:nowrap;border:0;background:transparent;padding:9px 11px;border-radius:10px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
 .tab b{color:var(--accent);margin-right:2px}
 .tab.active{background:#fff;color:var(--text);box-shadow:var(--shadow);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
@@ -263,6 +263,34 @@ body.editing .editbanner{display:block}
 .mgrip{color:#c49aa8;font-size:15px;flex:none}
 .mtick{color:var(--ok);flex:none}.mx{color:var(--bad);flex:none}
 @media(max-width:600px){.mrow{grid-template-columns:1fr;gap:4px;padding-bottom:6px;border-bottom:1px dashed var(--line)}.mhead{display:none}}
+
+/* notes */
+.notesgrid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start;border-radius:16px;transition:.15s}
+.notesgrid.drop{outline:3px dashed var(--accent);outline-offset:4px}
+.noteslist{padding:12px;position:sticky;top:90px;max-height:calc(100vh - 110px);overflow:auto}
+.noteslist .search{margin-bottom:8px}
+.notegrp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-d);font-weight:700;margin:10px 4px 4px}
+.noteitem{display:block;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;color:var(--text)}
+.noteitem:hover{background:#fdf6f8}.noteitem.active{background:var(--accent-s);border-color:#e9c3cf}
+.noteitem b{display:block;font-size:14px}.noteitem span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.noteempty{text-align:center;padding:40px 24px}.noteempty .big{font-size:40px}
+.noteed-card{padding:0;overflow:hidden}
+.notehead{display:flex;gap:10px;padding:14px 16px 8px;flex-wrap:wrap}
+.notetitle{flex:2;min-width:180px;font-size:20px!important;font-weight:700;border:0!important;padding:4px 2px!important}
+.notetopic{flex:1;min-width:140px;font-size:13px!important}
+.notebar{display:flex;gap:4px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fdf8fa;position:sticky;top:64px;z-index:5}
+.nbtn{border:1px solid transparent;background:transparent;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer;color:var(--text)}
+.nbtn:hover{background:#fff;border-color:var(--line)}
+.noteed{min-height:420px;padding:18px 22px;outline:none;font-size:15.5px;line-height:1.6}
+.noteed:empty::before{content:attr(data-ph);color:#c4a7b1}
+.noteed h2{font-size:20px;color:var(--accent-d);margin:18px 0 6px}.noteed h3{font-size:17px;margin:14px 0 4px}.noteed h4{font-size:15px;margin:12px 0 4px}
+.noteed p{margin:6px 0}.noteed ul,.noteed ol{margin:6px 0;padding-left:24px}
+.noteed blockquote{border-left:4px solid var(--accent);background:var(--accent-s);margin:10px 0;padding:8px 14px;border-radius:0 10px 10px 0}
+.noteed mark{background:#ffe58a;padding:0 2px;border-radius:3px}
+.noteed table{border-collapse:collapse;margin:8px 0}.noteed td,.noteed th{border:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.noteed a{color:var(--accent-d)}
+.notefoot{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+@media(max-width:880px){.notesgrid{grid-template-columns:1fr}.noteslist{position:static;max-height:260px}.notebar{top:0}}
 @media print{header.top,nav.side,.tabs,.btn,.x{display:none!important}.layout{display:block}}
 </style>
 </head>
@@ -344,7 +372,7 @@ function contentOnly(order,systems,settings){
   return {settings:settings,order:order,systems:order.map(function(id){var s=systems[id],o={id:id};CONTENT_FIELDS.forEach(function(f){o[f]=s[f];});return o;})};
 }
 function parseWorkbook(wb){
-  var out={settings:{},order:[],systems:{},notebook:[],attempts:[],hxScores:[],progress:[],fcProgress:[],skipped:0};
+  var out={settings:{},order:[],systems:{},notebook:[],attempts:[],hxScores:[],progress:[],fcProgress:[],notes:{},skipped:0};
   rowsOf(wb,"Settings").forEach(function(r){if(str(r.Setting).trim())out.settings[str(r.Setting).trim()]=str(r.Value).trim();});
   var sys=rowsOf(wb,"Systems").filter(function(r){return str(r.SystemID).trim();}).sort(byOrder);
   if(!sys.length)throw new Error("The workbook has no rows on the ‘Systems’ sheet.");
@@ -377,6 +405,7 @@ function parseWorkbook(wb){
   rowsOf(wb,"Flashcards").forEach(function(r){var s=SY(r);if(!s||!str(r.Front).trim())return;
     s.cards.push({id:str(r.CardID).trim()||("c"+hashStr(str(r.Front))),sec:str(r.Section).trim()||"General",topic:str(r.Topic).trim()||str(r.Section).trim()||"General",front:str(r.Front),back:str(r.Back),notes:str(r.Notes),source:str(r.Source),low:yes(r.LowYield),active:str(r.Active).trim()===""?true:yes(r.Active),mcq:yes(r.UseAsMCQ)});});
   rowsOf(wb,"FlashcardProgress").forEach(function(r){if(!str(r.CardID).trim())return;out.fcProgress.push({sys:str(r.SystemID).trim(),id:str(r.CardID).trim(),st:{r:+r.Reps||0,l:+r.Lapses||0,e:+r.Ease||2.5,i:+r.IntervalDays||0,d:Date.parse(str(r.Due))||0,last:+r.LastRating||0,t:str(r.LastReviewed)}});});
+  rowsOf(wb,"MyNotes").forEach(function(r){var id=str(r.NoteID).trim();if(!id)return;var n=out.notes[id]||(out.notes[id]={id:id,sys:str(r.SystemID).trim(),title:str(r.Title),topic:str(r.Topic),parts:[],created:str(r.Created),updated:str(r.Updated)});n.parts[(+r.Part||1)-1]=str(r.HTML);});
   rowsOf(wb,"MyProgress").forEach(function(r){if(str(r.SystemID)&&str(r.Kind))out.progress.push({sys:str(r.SystemID).trim(),kind:str(r.Kind).trim(),key:str(r.Key),value:str(r.Value)});});
   out.hash=hashStr(JSON.stringify(contentOnly(out.order,out.systems,out.settings)));
   return out;
@@ -413,6 +442,8 @@ function mergeProgress(c,force){
   var hs={};S.hxScores.forEach(function(x){hs[x.id]=1;});
   c.hxScores.forEach(function(x){if(!hs[x.id])S.hxScores.push(x);});
   c.progress.forEach(function(p){applyProgressRow(p,false);});
+  Object.keys(c.notes||{}).forEach(function(id){var n=c.notes[id];if(S.deletedNotes[id])return;var html=n.parts.join("");var cur=S.mynotes[id];
+    if(!cur||String(cur.updated||"")<String(n.updated||""))S.mynotes[id]={id:id,sys:n.sys,title:n.title,topic:n.topic,html:cleanHTML(html),created:n.created,updated:n.updated};});
   c.fcProgress.forEach(function(x){var k=fcKey(x.sys,x.id),cur=S.fc[k];if(!cur||String(cur.t||"")<String(x.st.t||""))S.fc[k]=x.st;});
 }
 function computeLocalEdits(){
@@ -460,10 +491,10 @@ function postLog(payload){
 }
 
 /* ---- boot ---- */
-function freshState(){return {v:2,ui:{sys:null,tab:"A"},order:[],settings:{},systems:{},notebook:[],log:[],hxScores:[],seen:{},deletedNB:{},fc:{},fcNew:{},contentHash:"",localEdits:false,staleEdits:false};}
+function freshState(){return {v:2,ui:{sys:null,tab:"A"},order:[],settings:{},systems:{},notebook:[],log:[],hxScores:[],seen:{},deletedNB:{},fc:{},fcNew:{},mynotes:{},deletedNotes:{},contentHash:"",localEdits:false,staleEdits:false};}
 function loadLocal(){try{var raw=localStorage.getItem(KEY);var st=raw?JSON.parse(raw):null;return st&&st.v===2?st:null;}catch(e){return null;}}
 function boot(){
-  S=loadLocal()||freshState();S.fc=S.fc||{};S.fcNew=S.fcNew||{};
+  S=loadLocal()||freshState();S.fc=S.fc||{};S.fcNew=S.fcNew||{};S.mynotes=S.mynotes||{};S.deletedNotes=S.deletedNotes||{};
   $("#main").innerHTML='<div class="empty" style="margin-top:40px">Loading workbook…</div>';
   fetchWorkbook(CONTENT_URL).then(function(c){
     C=c;BASE_BUF=c.buf;
@@ -583,6 +614,9 @@ function exportWorkbook(){
       S.hxScores.map(function(x){return [x.id,x.ts,x.sys,x.patient,x.score,x.total,x.total?Math.round(x.score/x.total*100)/100:0,x.missed];}),true,[12,22,9,24,7,7,9,80]);
     writeSheet(wb,"FlashcardProgress",["SystemID","CardID","Reps","Lapses","Ease","IntervalDays","Due","LastRating","LastReviewed"],
       Object.keys(S.fc).map(function(k){var p=k.split("|"),st=S.fc[k];return [p[0],p.slice(1).join("|"),st.r,st.l,Math.round(st.e*100)/100,st.i,st.d?new Date(st.d).toISOString():"",st.last||"",st.t||""];}),true,[9,16,7,7,7,11,22,10,22]);
+    var nrows=[];Object.keys(S.mynotes).forEach(function(id){var n=S.mynotes[id],h=n.html||"",parts=[];for(var i=0;i<h.length;i+=NOTE_CHUNK)parts.push(h.slice(i,i+NOTE_CHUNK));if(!parts.length)parts=[""];
+      parts.forEach(function(pt,i){nrows.push([id,n.sys,n.title,n.topic,i+1,pt,n.created,n.updated]);});});
+    writeSheet(wb,"MyNotes",["NoteID","SystemID","Title","Topic","Part","HTML","Created","Updated"],nrows,true,[14,9,30,22,6,80,20,20]);
     writeSheet(wb,"MyProgress",["SystemID","Kind","Key","Value"],progressRows(),true,[10,14,16,80]);
     // reports with live formulas (+ cached results so they show before recalculation)
     var tp=[],seenT={},ts=tStats();
@@ -707,6 +741,7 @@ function renderSide(){
   $("#side").innerHTML=h;
 }
 function renderMain(){
+  if(typeof noteT!=="undefined"&&noteT)noteSaveNow();
   var m=$("#main");
   if(S.ui.sys==="report"){m.innerHTML=renderReport();return;}
   if(S.ui.sys==="notebook"){
@@ -715,7 +750,7 @@ function renderMain(){
     return;
   }
   var s=S.systems[S.ui.sys],p=prog(s);
-  var tabs=[["A","Exam"],["B","MCQs + Case"],["C","Findings"],["D","Final Check"],["E","Notebook"],["F","History"],["G","Flashcards"],["H","Matching"]];
+  var tabs=[["A","Exam"],["B","MCQs + Case"],["C","Findings"],["D","Final Check"],["E","Notebook"],["F","History"],["G","Flashcards"],["H","Matching"],["I","Notes"]];
   var h='<div class="phead"><div class="eyebrow">System '+(ORDER.indexOf(s.id)+1)+' · Macleod\'s chapter order</div><h1 class="ed" data-path="systems|'+s.id+'|name">'+esc(s.name)+'</h1><div class="pwrap"><div class="bar big"><i id="pbm" style="width:'+p.pct+'%"></i></div><span id="pmm" class="muted small">'+ptext(p)+'</span></div></div>';
   h+='<div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.ui.tab===t[0]?"active":"")+'" data-act="tab" data-tab="'+t[0]+'"><b>'+t[0]+'</b> '+t[1]+'</button>';}).join("")+'</div><div class="panel">';
   switch(S.ui.tab){
@@ -728,6 +763,7 @@ function renderMain(){
     case "F":h+=renderHx(s);break;
     case "G":h+=renderFlashcards(s);break;
     case "H":h+=renderMatching(s);break;
+    case "I":h+=renderNotes(s);break;
     default:h+=renderExam(s);
   }
   m.innerHTML=h+'</div>';
@@ -1380,6 +1416,168 @@ document.addEventListener("dragstart",function(e){var el=e.target.closest&&e.tar
 document.addEventListener("dragover",function(e){var el=e.target.closest&&e.target.closest(".mright[draggable]");if(el&&mDragFrom!==null){e.preventDefault();document.querySelectorAll(".mright.over").forEach(function(x){if(x!==el)x.classList.remove("over");});el.classList.add("over");}});
 document.addEventListener("drop",function(e){var el=e.target.closest&&e.target.closest(".mright[draggable]");if(!el||mDragFrom===null)return;e.preventDefault();var s=S.systems[S.ui.sys],to=+el.dataset.mi,from=mDragFrom;mDragFrom=null;if(s&&s.match){s.match.sel=null;mSwap(s,from,to);}});
 document.addEventListener("dragend",function(){mDragFrom=null;document.querySelectorAll(".mright.drag,.mright.over").forEach(function(x){x.classList.remove("drag","over");});});
+
+/* ================= NOTES (tab I) — my own notes per system ================= */
+var nbQ={},noteOpenId=null;          // search text per system (not saved)
+var NOTE_CHUNK=30000; // Excel cells hold max 32,767 characters, so long notes span several rows
+function notesOf(sys){return Object.keys(S.mynotes).map(function(k){return S.mynotes[k];}).filter(function(n){return n.sys===sys;});}
+function noteText(html){var d=document.createElement("div");d.innerHTML=String(html||"").replace(/<\/(p|h\d|li|div|td|th|blockquote|pre)>|<br\s*\/?>/gi,"$& ");return (d.textContent||"").replace(/\s+/g," ").trim();}
+function curNote(s){S.ui.note=S.ui.note||{};var id=S.ui.note[s.id];var n=id&&S.mynotes[id];if(n&&n.sys===s.id)return n;var l=notesOf(s.id).sort(function(a,b){return a.updated<b.updated?1:-1;});return l[0]||null;}
+function newNote(s,title,html,topic){var now=new Date().toISOString(),id="note"+uid();S.mynotes[id]={id:id,sys:s.id,title:title||"Untitled note",topic:topic||"",html:html||"",created:now,updated:now};S.ui.note=S.ui.note||{};S.ui.note[s.id]=id;return S.mynotes[id];}
+function topicsOf(s){var t={};(s.bank||[]).forEach(function(q){if(q.topic)t[q.topic]=1;});(s.cards||[]).forEach(function(c){if(c.topic)t[c.topic]=1;});(s.exam||[]).forEach(function(x){if(x.exam)t[x.exam]=1;});return Object.keys(t).sort();}
+
+/* --- sanitising pasted / uploaded HTML: keep simple formatting, drop everything else --- */
+var N_OK={P:1,BR:1,B:1,STRONG:1,I:1,EM:1,U:1,H2:1,H3:1,H4:1,UL:1,OL:1,LI:1,BLOCKQUOTE:1,TABLE:1,THEAD:1,TBODY:1,TR:1,TH:1,TD:1,MARK:1,A:1,SUB:1,SUP:1,HR:1,PRE:1,CODE:1,DIV:1,SPAN:1};
+var N_DROP={SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,LINK:1,META:1,TITLE:1,HEAD:1,SVG:1,MATH:1,FORM:1,INPUT:1,BUTTON:1,SELECT:1,TEXTAREA:1,IMG:1,VIDEO:1,AUDIO:1,CANVAS:1,NOSCRIPT:1};
+function cleanHTML(html){
+  var doc=new DOMParser().parseFromString("<div>"+String(html||"")+"</div>","text/html"),root=doc.body.firstChild||doc.body;
+  (function walk(el){
+    Array.prototype.slice.call(el.childNodes).forEach(function(n){
+      if(n.nodeType===8){n.remove();return;}
+      if(n.nodeType!==1)return;
+      var tag=n.tagName.toUpperCase();
+      if(N_DROP[tag]){n.remove();return;}
+      walk(n);
+      if(tag==="H1"){var h=doc.createElement("h2");while(n.firstChild)h.appendChild(n.firstChild);n.replaceWith(h);return;}
+      if(tag==="H5"||tag==="H6"){var h4=doc.createElement("h4");while(n.firstChild)h4.appendChild(n.firstChild);n.replaceWith(h4);return;}
+      if(!N_OK[tag]){while(n.firstChild)n.parentNode.insertBefore(n.firstChild,n);n.remove();return;}
+      var keep={};
+      if(tag==="A"){var href=n.getAttribute("href")||"";if(/^https?:\/\//i.test(href))keep.href=href;}
+      if(tag==="TD"||tag==="TH"){["colspan","rowspan"].forEach(function(a){var v=n.getAttribute(a);if(v&&/^\d+$/.test(v))keep[a]=v;});}
+      if(tag==="SPAN"||tag==="MARK"){var bg=(n.style&&n.style.backgroundColor)||"";if(bg&&tag==="SPAN"){var mk=doc.createElement("mark");while(n.firstChild)mk.appendChild(n.firstChild);n.replaceWith(mk);return;}}
+      Array.prototype.slice.call(n.attributes).forEach(function(a){n.removeAttribute(a.name);});
+      Object.keys(keep).forEach(function(k){n.setAttribute(k,keep[k]);});
+      if(tag==="A"){n.setAttribute("target","_blank");n.setAttribute("rel","noopener");}
+      if(tag==="SPAN"){while(n.firstChild)n.parentNode.insertBefore(n.firstChild,n);n.remove();}
+    });
+  })(root);
+  return root.innerHTML.replace(/(<p>\s*<\/p>)+/g,"").trim();
+}
+function txtToHTML(t){return String(t).replace(/\r/g,"").split(/\n{2,}/).map(function(p){return "<p>"+esc(p).replace(/\n/g,"<br>")+"</p>";}).join("");}
+function mdToHTML(md){
+  var lines=String(md).replace(/\r/g,"").split("\n"),out=[],list=null,para=[];
+  function inl(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/__(.+?)__/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/==(.+?)==/g,"<mark>$1</mark>").replace(/`(.+?)`/g,"<code>$1</code>");}
+  function flushP(){if(para.length){out.push("<p>"+para.map(inl).join("<br>")+"</p>");para=[];}}
+  function flushL(){if(list){out.push("<"+list.t+">"+list.items.map(function(i){return "<li>"+inl(i)+"</li>";}).join("")+"</"+list.t+">");list=null;}}
+  lines.forEach(function(l){var m;
+    if(/^\s*$/.test(l)){flushP();flushL();return;}
+    if((m=l.match(/^(#{1,4})\s+(.*)$/))){flushP();flushL();var lv=Math.min(4,Math.max(2,m[1].length+1));out.push("<h"+lv+">"+inl(m[2])+"</h"+lv+">");return;}
+    if((m=l.match(/^\s*[-*•]\s+(.*)$/))){flushP();if(!list||list.t!=="ul"){flushL();list={t:"ul",items:[]};}list.items.push(m[1]);return;}
+    if((m=l.match(/^\s*\d+[.)]\s+(.*)$/))){flushP();if(!list||list.t!=="ol"){flushL();list={t:"ol",items:[]};}list.items.push(m[1]);return;}
+    if(/^\s*(---|\*\*\*)\s*$/.test(l)){flushP();flushL();out.push("<hr>");return;}
+    flushL();para.push(l);});
+  flushP();flushL();return out.join("");
+}
+var mammothP=null;
+function loadMammoth(){if(window.mammoth)return Promise.resolve(window.mammoth);if(mammothP)return mammothP;
+  mammothP=new Promise(function(ok,bad){var sc=document.createElement("script");sc.src="vendor/mammoth.browser.min.js";sc.onload=function(){ok(window.mammoth);};sc.onerror=function(){mammothP=null;bad(new Error("Couldn’t load the Word converter (are you offline?)"));};document.head.appendChild(sc);});return mammothP;}
+function fileToHTML(f){
+  var name=f.name.toLowerCase();
+  function readText(){return new Promise(function(ok,bad){var r=new FileReader();r.onload=function(){ok(r.result);};r.onerror=bad;r.readAsText(f);});}
+  if(/\.docx$/.test(name))return loadMammoth().then(function(m){return new Promise(function(ok,bad){var r=new FileReader();r.onload=function(){m.convertToHtml({arrayBuffer:r.result}).then(function(res){ok(cleanHTML(res.value));},bad);};r.onerror=bad;r.readAsArrayBuffer(f);});});
+  if(/\.(md|markdown)$/.test(name))return readText().then(mdToHTML);
+  if(/\.html?$/.test(name))return readText().then(function(t){var b=new DOMParser().parseFromString(t,"text/html").body;return cleanHTML(b?b.innerHTML:t);});
+  if(/\.(txt|text)$/.test(name)||f.type==="text/plain")return readText().then(txtToHTML);
+  if(/\.doc$/.test(name))return Promise.reject(new Error("Old .doc files aren’t supported — in Word, use File → Save As → .docx"));
+  if(/\.pdf$/.test(name))return Promise.reject(new Error("PDFs can’t be edited as notes — copy the text from the PDF and paste it into a note"));
+  return Promise.reject(new Error("Unsupported file type"));
+}
+function importNoteFiles(s,files){
+  var list=Array.prototype.slice.call(files||[]);if(!list.length)return;
+  var done=0,fails=[];
+  list.reduce(function(p,f){return p.then(function(){return fileToHTML(f).then(function(html){newNote(s,f.name.replace(/\.[^.]+$/,""),html||"<p></p>");done++;}).catch(function(e){fails.push(f.name+": "+(e&&e.message||e));});});},Promise.resolve())
+  .then(function(){save(true);renderMain();renderSide();
+    if(done)toast("Imported "+done+" note"+(done>1?"s":"")+" ✓");
+    if(fails.length)setTimeout(function(){toast("⚠ "+fails.join(" · "),true);},done?1600:0);});
+}
+
+/* --- rendering --- */
+function renderNotes(s){
+  var all=notesOf(s.id),q=(nbQ[s.id]||"").toLowerCase(),n=curNote(s);
+  var list=all.filter(function(x){return !q||(x.title+" "+x.topic+" "+noteText(x.html)).toLowerCase().indexOf(q)>=0;})
+    .sort(function(a,b){return (a.topic||"~").localeCompare(b.topic||"~")||(a.updated<b.updated?1:-1);});
+  var h='<div class="toolbar"><h2>My notes</h2><span class="muted small">'+all.length+' note'+(all.length===1?"":"s")+' for '+esc(s.short)+'</span><span class="grow"></span><button class="btn sm" data-act="noteUpload">⤒ Upload notes</button><button class="btn sm primary" data-act="noteNew">+ New note</button><input type="file" id="noteFiles" accept=".docx,.md,.markdown,.txt,.html,.htm" multiple hidden></div>';
+  h+='<div class="notesgrid"><aside class="card noteslist"><input type="search" class="search" style="max-width:none" placeholder="Search notes…" data-act-input="noteSearch" value="'+esc(nbQ[s.id]||"")+'"><div id="noteItems">'+noteItems(s,list,n)+'</div></aside>';
+  if(!n){
+    h+='<section class="card noteempty"><div class="big">📝</div><h3>No notes yet for '+esc(s.short)+'</h3><p class="muted">Write a new note, or upload your own: <b>Word (.docx)</b>, Markdown (.md), text (.txt) or web pages (.html). You can drag files onto this box.</p><div class="row center"><button class="btn primary" data-act="noteNew">+ New note</button><button class="btn" data-act="noteUpload">⤒ Upload notes</button></div></section></div>';
+    return h;
+  }
+  noteOpenId=n.id;var tops=topicsOf(s);
+  h+='<section class="card noteed-card"><div class="notehead"><input type="text" class="notetitle" id="noteTitle" value="'+esc(n.title)+'" placeholder="Note title"><input type="text" class="notetopic" id="noteTopic" list="noteTopics" value="'+esc(n.topic)+'" placeholder="Topic (optional)"><datalist id="noteTopics">'+tops.map(function(t){return '<option value="'+esc(t)+'">';}).join("")+'</datalist></div>';
+  h+='<div class="notebar">'+[["bold","<b>B</b>","Bold (Ctrl+B)"],["italic","<i>I</i>","Italic (Ctrl+I)"],["underline","<u>U</u>","Underline (Ctrl+U)"],["h2","H2","Heading"],["h3","H3","Sub-heading"],["p","¶","Normal text"],["ul","• List","Bullet list"],["ol","1. List","Numbered list"],["mark","<mark>Highlight</mark>","Highlight"],["quote","❝","Quote / callout"],["hr","―","Divider"],["clear","⌫ Format","Clear formatting"]].map(function(b){return '<button class="nbtn" data-act="noteCmd" data-c="'+b[0]+'" title="'+b[2]+'">'+b[1]+'</button>';}).join("")+'</div>';
+  h+='<div class="noteed" id="noteEd" contenteditable="true" spellcheck="true" data-ph="Start typing your notes…">'+(n.html||"")+'</div>';
+  h+='<div class="notefoot"><span class="muted small" id="noteMeta">'+noteMeta(n)+'</span><span class="grow"></span><button class="btn sm" data-act="noteDl">⤓ Download</button><button class="btn sm danger" data-act="noteDel">🗑 Delete</button></div></section></div>';
+  return h;
+}
+function noteItems(s,list,n){
+  if(!list.length)return '<p class="muted small" style="padding:8px 4px">'+(nbQ[s.id]?"No notes match.":"No notes yet.")+'</p>';
+  var last=null;
+  return list.map(function(x){var g="";if((x.topic||"")!==last){last=x.topic||"";g='<div class="notegrp">'+esc(last||"Other notes")+'</div>';}
+    var sn=noteText(x.html).slice(0,80);
+    return g+'<button class="noteitem '+(n&&n.id===x.id?"active":"")+'" data-act="noteOpen" data-id="'+x.id+'"><b>'+esc(x.title||"Untitled note")+'</b><span>'+esc(sn||"Empty note")+'</span></button>';}).join("");
+}
+function noteMeta(n){var w=noteText(n.html).split(" ").filter(Boolean).length;return w+" words · edited "+String(n.updated).slice(0,16).replace("T"," ");}
+
+/* --- saving --- */
+var noteT=null;
+function noteSaveSoon(){clearTimeout(noteT);noteT=setTimeout(noteSaveNow,400);}
+function noteSaveNow(){
+  clearTimeout(noteT);noteT=null;var n=noteOpenId&&S.mynotes[noteOpenId],ed=$("#noteEd");if(!n||!ed)return;var s=S.systems[n.sys];
+  var t=$("#noteTitle"),tp=$("#noteTopic");
+  n.html=ed.innerHTML;if(t)n.title=t.value.trim()||"Untitled note";if(tp)n.topic=tp.value.trim();n.updated=new Date().toISOString();
+  var m=$("#noteMeta");if(m)m.textContent=noteMeta(n);
+  var it=$("#noteItems");if(it&&s){var q=(nbQ[s.id]||"").toLowerCase();it.innerHTML=noteItems(s,notesOf(s.id).filter(function(x){return !q||(x.title+" "+x.topic+" "+noteText(x.html)).toLowerCase().indexOf(q)>=0;}).sort(function(a,b){return (a.topic||"~").localeCompare(b.topic||"~")||(a.updated<b.updated?1:-1);}),n);}
+  save();
+}
+function noteCmd(c){
+  var ed=$("#noteEd");if(!ed)return;ed.focus();
+  var map={bold:["bold"],italic:["italic"],underline:["underline"],h2:["formatBlock","<h2>"],h3:["formatBlock","<h3>"],p:["formatBlock","<p>"],ul:["insertUnorderedList"],ol:["insertOrderedList"],quote:["formatBlock","<blockquote>"],hr:["insertHorizontalRule"],clear:["removeFormat"]};
+  if(c==="mark"){var sel=window.getSelection();if(sel&&sel.rangeCount&&!sel.isCollapsed){var r=sel.getRangeAt(0),anc=r.commonAncestorContainer;var inMark=(anc.nodeType===1?anc:anc.parentNode).closest("mark");
+      if(inMark){while(inMark.firstChild)inMark.parentNode.insertBefore(inMark.firstChild,inMark);inMark.remove();}
+      else{var mk=document.createElement("mark");try{mk.appendChild(r.extractContents());r.insertNode(mk);}catch(e){}}}
+  }else{var a=map[c];if(a)document.execCommand(a[0],false,a[1]||null);}
+  noteSaveSoon();
+}
+function noteDownload(n){
+  var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(n.title)+'</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:30px auto;line-height:1.5;color:#2a2125}h1{color:#86304a}mark{background:#ffe58a}blockquote{border-left:4px solid #a8435f;margin:0;padding:6px 14px;background:#f8e3ea}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}</style></head><body><h1>'+esc(n.title)+'</h1>'+(n.topic?'<p><i>'+esc(n.topic)+'</i></p>':'')+n.html+'</body></html>';
+  download(new Blob([html],{type:"text/html"}),(n.title||"note").replace(/[^A-Za-z0-9 ._-]+/g,"").trim()+".html");
+}
+
+/* --- events --- */
+document.addEventListener("input",function(e){
+  var t=e.target;if(!t||!t.id)return;
+  if(t.id==="noteEd"||t.id==="noteTitle"||t.id==="noteTopic")noteSaveSoon();
+});
+document.addEventListener("input",function(e){
+  var el=e.target;if(!el.dataset||el.dataset.actInput!=="noteSearch")return;var s=S.systems[S.ui.sys];if(!s)return;
+  nbQ[s.id]=el.value;var q=el.value.toLowerCase(),n=curNote(s);
+  $("#noteItems").innerHTML=noteItems(s,notesOf(s.id).filter(function(x){return !q||(x.title+" "+x.topic+" "+noteText(x.html)).toLowerCase().indexOf(q)>=0;}).sort(function(a,b){return (a.topic||"~").localeCompare(b.topic||"~")||(a.updated<b.updated?1:-1);}),n);
+});
+document.addEventListener("paste",function(e){
+  var ed=e.target&&e.target.nodeType===1&&e.target.closest("#noteEd");if(!ed)return;
+  var cd=e.clipboardData||window.clipboardData;if(!cd)return;e.preventDefault();
+  var html=cd.getData("text/html"),txt=cd.getData("text/plain");
+  document.execCommand("insertHTML",false,html?cleanHTML(html):txtToHTML(txt));noteSaveSoon();
+},true);
+document.addEventListener("keydown",function(e){if(e.target&&e.target.id==="noteEd"&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();noteSaveNow();}});
+document.addEventListener("mousedown",function(e){if(e.target.closest&&e.target.closest(".nbtn"))e.preventDefault();});
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;var a=b.dataset.act;if(a.indexOf("note")!==0)return;
+  var s=S.systems[S.ui.sys];if(!s)return;
+  switch(a){
+    case "noteNew":noteSaveNow();newNote(s,"","","");save(true);renderMain();renderSide();var t=$("#noteTitle");if(t){t.focus();t.select();}break;
+    case "noteOpen":noteSaveNow();S.ui.note=S.ui.note||{};S.ui.note[s.id]=b.dataset.id;save(true);renderMain();break;
+    case "noteUpload":$("#noteFiles").click();break;
+    case "noteCmd":noteCmd(b.dataset.c);break;
+    case "noteDl":var n=curNote(s);if(n){noteSaveNow();noteDownload(n);}break;
+    case "noteDel":var d=curNote(s);if(d&&confirm("Delete the note “"+d.title+"”? This can’t be undone (unless it’s in a downloaded workbook).")){S.deletedNotes[d.id]=1;delete S.mynotes[d.id];S.ui.note[s.id]=null;save(true);renderMain();renderSide();toast("Note deleted");}break;
+  }
+});
+document.addEventListener("change",function(e){if(e.target&&e.target.id==="noteFiles"){var s=S.systems[S.ui.sys];if(s)importNoteFiles(s,e.target.files);e.target.value="";}});
+document.addEventListener("dragover",function(e){if(S&&S.ui.tab==="I"&&e.target.closest&&e.target.closest(".notesgrid")&&e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],"Files")>=0){e.preventDefault();var g=$(".notesgrid");if(g)g.classList.add("drop");}});
+document.addEventListener("dragleave",function(e){if(e.target.classList&&e.target.classList.contains("notesgrid"))e.target.classList.remove("drop");});
+document.addEventListener("drop",function(e){if(!(S&&S.ui.tab==="I"))return;var g=e.target.closest&&e.target.closest(".notesgrid");if(!g||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();g.classList.remove("drop");importNoteFiles(S.systems[S.ui.sys],e.dataTransfer.files);});
+window.addEventListener("beforeunload",function(){try{noteSaveNow();}catch(x){}});
 
 boot();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
