@@ -215,6 +215,16 @@ body.editing .editbanner{display:block}
 .expills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .expill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--text)}
 .expill span{color:var(--muted);font-size:12px;margin-left:4px}
+.srcpills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.srcpill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--text)}
+.srcpill span{color:var(--muted);font-size:12px;margin-left:4px}
+.srcpill.active{background:var(--accent);border-color:var(--accent);color:#fff}.srcpill.active span{color:#fbe3ea}
+.srcnote{margin:0 0 10px}
+.qtext>div{margin:0 0 4px}
+.imgdesc{background:#f6eef1;border-left:3px solid var(--accent-s);border-radius:6px;padding:6px 10px;font-weight:400;font-size:13.5px;color:#5b4650;margin:6px 0 8px!important}
+.chip.ppchip{background:#eef1fb;color:#3b4a86;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.setchip{background:#f1f1f1;color:#555}
+.keynote{font-size:12.5px;color:#4d6b57;margin-top:6px}.keynote.warn{color:#8a5a00}
 .expill.active{background:var(--accent);border-color:var(--accent);color:#fff}.expill.active span{color:#fbe3ea}
 .subnav{display:flex;flex-direction:column;gap:2px;margin:-4px 0 4px 14px;padding-left:10px;border-left:2px solid var(--accent-s)}
 .subbtn{display:flex;justify-content:space-between;gap:8px;border:0;background:transparent;text-align:left;font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;cursor:pointer;color:var(--text)}
@@ -311,7 +321,7 @@ var BASE_BUF=null;     // raw bytes of the last loaded workbook (kept so downloa
 var CONTENT_FIELDS=["short","name","exam","bank","kase","findings","checklist","hx","cards"];
 var rep={sys:"all"};
 
-function userBlank(){return {match:null,ticks:{},notes:{},quizB:null,quizD:null,caseAns:{},caseStage:1,caseShown:{},checks:{},hxLog:[],hxAsked:{},hxMeta:{},hxDone:false,hxAns:{},hxShown:{},hxAdded:false};}
+function userBlank(){return {match:null,ticks:{},notes:{},quizM:null,quizB:null,quizD:null,quizP:null,caseAns:{},caseStage:1,caseShown:{},checks:{},hxLog:[],hxAsked:{},hxMeta:{},hxDone:false,hxAns:{},hxShown:{},hxAdded:false};}
 function ensureUser(s){var b=userBlank();for(var k in b)if(s[k]===undefined)s[k]=b[k];}
 function str(v){return v==null?"":String(v);}
 function yes(v){return /^(y|yes|true|1)$/i.test(str(v).trim());}
@@ -363,7 +373,7 @@ function parseWorkbook(wb){
     var o=[],a=-1,corr=str(r.Correct).trim().toUpperCase();
     LET.split("").forEach(function(L){var t=str(r["Option"+L]).trim();if(t){if(L===corr)a=o.length;o.push(t);}});
     if(o.length<2||a<0){out.skipped++;return;}
-    s.bank.push({id:str(r.QuestionID).trim()||("row"+hashStr(str(r.Question))),set:/^final/i.test(str(r.Set))?"Final":"Practice",topic:str(r.Topic).trim()||"General",q:str(r.Question),o:o,a:a,exp:str(r.Explanation),active:str(r.Active).trim()===""?true:yes(r.Active)});});
+    s.bank.push({id:str(r.QuestionID).trim()||("row"+hashStr(str(r.Question))),set:/^final/i.test(str(r.Set))?"Final":/^past/i.test(str(r.Set))?"PastPaper":"Practice",topic:str(r.Topic).trim()||"General",q:str(r.Question),o:o,a:a,exp:str(r.Explanation),active:str(r.Active).trim()===""?true:yes(r.Active),src:str(r.Source).trim(),key:str(r.AnswerKey).trim()});});
   rowsOf(wb,"Cases").forEach(function(r){var s=SY(r);if(s&&str(r.CaseTitle))s.kase.title=str(r.CaseTitle);});
   rowsOf(wb,"CaseStages").sort(byOrder).forEach(function(r){var s=SY(r);if(s)s.kase.stages.push({title:str(r.StageTitle),text:str(r.StageText)});});
   rowsOf(wb,"CaseQuestions").sort(byOrder).forEach(function(r){var s=SY(r);if(s)s.kase.questions.push({id:str(r.QuestionID).trim()||uid(),q:str(r.Question),model:str(r.ModelAnswer)});});
@@ -429,14 +439,18 @@ function updateBanner(){
 }
 
 /* ---- sessions & rotation ---- */
-function setKey(k){return k==="quizB"?"Practice":"Final";}
-function perSession(k){var n=parseInt(S.settings[k==="quizB"?"PracticeQuestionsPerSession":"FinalQuestionsPerSession"],10);return n>0?n:(k==="quizB"?20:10);}
-function poolOf(s,k){return s.bank.filter(function(q){return q.set===setKey(k)&&q.active;});}
+var QKEYS=["quizM","quizB","quizD","quizP"];
+var QSRC={quizM:{set:null,label:"All sources",setting:"MixedQuestionsPerSession",def:20},quizB:{set:"Practice",label:"Practice",setting:"PracticeQuestionsPerSession",def:20},quizD:{set:"Final",label:"Final check",setting:"FinalQuestionsPerSession",def:10},quizP:{set:"PastPaper",label:"Past papers",setting:"PastPaperQuestionsPerSession",def:15}};
+var SETLABEL={Practice:"Practice",Final:"Final check",PastPaper:"Past paper",Flashcard:"Flashcard"};
+function setKey(k){return (QSRC[k]&&QSRC[k].set)||"Practice";}
+function perSession(k){var c=QSRC[k]||QSRC.quizB,n=parseInt(S.settings[c.setting],10);return n>0?n:c.def;}
+function poolOf(s,k){var set=QSRC[k]?QSRC[k].set:"Practice";return s.bank.filter(function(q){return q.active&&(!set||q.set===set);});}
+function curSrc(){var k=S.ui.qsrc;return QSRC[k]?k:"quizM";}
 function qStats(){var st={};S.log.forEach(function(a){if(a.retry==="Yes")return;var key=qk(a.sys,a.qid),x=st[key]||(st[key]={n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});return st;}
 function tStats(){var st={};S.log.forEach(function(a){if(a.retry==="Yes")return;var key=a.sys+"|"+a.topic,x=st[key]||(st[key]={n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});return st;}
 function newSession(s,k,mode){
   var pool=poolOf(s,k),st=qStats(),ts=tStats(),n=perSession(k),nf=0;
-  if(k==="quizB"){nf=parseInt(S.settings.FlashcardMCQsPerSession,10);if(!(nf>=0))nf=6;nf=Math.min(nf,n,fcMcqPool(s).length);if(pool.length<n-nf)nf=Math.min(n-pool.length,fcMcqPool(s).length);n=n-nf;}
+  if(k==="quizB"||k==="quizM"){nf=parseInt(S.settings.FlashcardMCQsPerSession,10);if(!(nf>=0))nf=6;nf=Math.min(nf,n,fcMcqPool(s).length);if(pool.length<n-nf)nf=Math.min(n-pool.length,fcMcqPool(s).length);n=n-nf;}
   var scored=pool.map(function(q){var x=st[qk(s.id,q.id)]||{n:0,w:0},t=ts[s.id+"|"+q.topic]||{n:0,w:0};
     return {q:q,seen:S.seen[qk(s.id,q.id)]||0,qr:x.n?x.w/x.n:0,qw:x.w,tr:t.n?t.w/t.n:0,r:Math.random()};});
   var anyWrong=scored.some(function(x){return x.qw>0||x.tr>0;});
@@ -450,9 +464,9 @@ function newSession(s,k,mode){
   return mode!=="weak"||anyWrong;
 }
 function validSession(s,k){var z=s[k];if(!z||!z.ids)return false;var ok=z.ids.every(function(id){return !!bankQ(s,id);});return ok&&(z.ids.length>0||poolOf(s,k).length===0);}
-function bankQ(s,id){if(String(id).indexOf("fq:")===0){var g=(s.quizB&&s.quizB.gen&&s.quizB.gen[id])||(s.quizD&&s.quizD.gen&&s.quizD.gen[id]);return g||null;}for(var i=0;i<s.bank.length;i++)if(s.bank[i].id===id)return s.bank[i];return null;}
+function bankQ(s,id){if(String(id).indexOf("fq:")===0){for(var gi=0;gi<QKEYS.length;gi++){var z=s[QKEYS[gi]];if(z&&z.gen&&z.gen[id])return z.gen[id];}return null;}for(var i=0;i<s.bank.length;i++)if(s.bank[i].id===id)return s.bank[i];return null;}
 function logAttempt(s,k,q,oi){
-  var z=s[k];var e={id:uid(),ts:new Date().toISOString(),sid:z.sid,sys:s.id,set:q.fc?"Flashcard":setKey(k),qid:q.id,topic:q.topic,chosen:LET[oi],correct:LET[q.a],result:oi===q.a?"Correct":"Wrong",retry:z.retry?"Yes":"No"};
+  var z=s[k];var e={id:uid(),ts:new Date().toISOString(),sid:z.sid,sys:s.id,set:q.fc?"Flashcard":(q.set||setKey(k)),qid:q.id,topic:q.topic,chosen:LET[oi],correct:LET[q.a],result:oi===q.a?"Correct":"Wrong",retry:z.retry?"Yes":"No"};
   S.log.push(e);postLog({type:"attempt",attempt:e,question:q.q,chosenText:q.o[oi],correctText:q.o[q.a]});
 }
 function postLog(payload){
@@ -482,7 +496,7 @@ function boot(){
 function finishBoot(){
   ORDER=S.order;
   if(ORDER.indexOf(S.ui.sys)<0&&S.ui.sys!=="notebook"&&S.ui.sys!=="report")S.ui.sys=ORDER[0];
-  ORDER.forEach(function(id){var s=S.systems[id];ensureUser(s);["quizB","quizD"].forEach(function(k){if(!validSession(s,k))newSession(s,k,"rotate");});});
+  ORDER.forEach(function(id){var s=S.systems[id];ensureUser(s);QKEYS.forEach(function(k){if(!validSession(s,k))newSession(s,k,"rotate");});});
   var title=S.settings.AppTitle||"IM Rotation";document.title=title+" – Study App";$(".t1").textContent=title;
   save(true);render();
 }
@@ -495,7 +509,7 @@ function loadPicked(c,isReplace){
   if(!C){C=c;applyContent(c);}
   else{applyContent(c);S.contentHash=C.hash;}
   mergeProgress(c,true);
-  ORDER.forEach(function(id){var s=S.systems[id];["quizB","quizD"].forEach(function(k){if(!validSession(s,k))newSession(s,k,"rotate");});});
+  ORDER.forEach(function(id){var s=S.systems[id];QKEYS.forEach(function(k){if(!validSession(s,k))newSession(s,k,"rotate");});});
   finishBoot();toast("Workbook loaded ✓");
 }
 
@@ -527,7 +541,7 @@ function contentSheets(){
   var sec=[],stp=[],mcq=[],cs=[],cst=[],cq=[],fd=[],ck=[],hp=[],ht=[],hq=[];
   ORDER.forEach(function(id){var s=S.systems[id];
     s.exam.forEach(function(x,i){sec.push([id,x.exam||"",x.id,i+1,x.title,x.rule||"",x.info||"",x.template||""]);x.items.forEach(function(it,j){stp.push([id,x.id,it.id,j+1,it.text]);});});
-    s.bank.forEach(function(q){var o=[0,1,2,3,4].map(function(i){return q.o[i]||"";});mcq.push([q.id,id,q.set,q.topic,q.q].concat(o).concat([LET[q.a],q.exp,q.active?"Yes":"No"]));});
+    s.bank.forEach(function(q){var o=[0,1,2,3,4].map(function(i){return q.o[i]||"";});mcq.push([q.id,id,q.set,q.topic,q.q].concat(o).concat([LET[q.a],q.exp,q.active?"Yes":"No",q.src||"",q.key||""]));});
     cs.push([id,s.kase.title]);
     s.kase.stages.forEach(function(x,i){cst.push([id,i+1,x.title,x.text]);});
     s.kase.questions.forEach(function(x,i){cq.push([id,x.id,i+1,x.q,x.model]);});
@@ -539,7 +553,7 @@ function contentSheets(){
   });
   sh.ExamSections=[["SystemID","Exam","SectionID","Order","Title","SchoolRule","ReferenceBox","PresentationTemplate"],sec,[10,22,12,7,34,50,60,70]];
   sh.ExamSteps=[["SystemID","SectionID","StepID","Order","StepText"],stp,[10,12,12,7,90]];
-  sh.MCQs=[["QuestionID","SystemID","Set","Topic","Question","OptionA","OptionB","OptionC","OptionD","OptionE","Correct","Explanation","Active"],mcq,[10,9,9,20,55,28,28,28,28,28,8,60,7]];
+  sh.MCQs=[["QuestionID","SystemID","Set","Topic","Question","OptionA","OptionB","OptionC","OptionD","OptionE","Correct","Explanation","Active","Source","AnswerKey"],mcq,[10,9,11,20,55,28,28,28,28,28,8,60,7,26,15]];
   sh.Cases=[["SystemID","CaseTitle"],cs,[10,70]];
   sh.CaseStages=[["SystemID","Order","StageTitle","StageText"],cst,[10,7,24,100]];
   sh.CaseQuestions=[["SystemID","QuestionID","Order","Question","ModelAnswer"],cq,[10,11,7,40,100]];
@@ -672,7 +686,7 @@ function setPath(path,val){
 function prog(s){
   var items=[];s.exam.forEach(function(x){items=items.concat(x.items);});
   var t=items.length,d=items.filter(function(i){return s.ticks[i.id];}).length,qt=0,qc=0;
-  ["quizB","quizD"].forEach(function(k){var z=s[k];if(!z)return;z.ids.forEach(function(id){var q=bankQ(s,id);if(!q)return;qt++;if(z.ans[id]===q.a)qc++;});});
+  QKEYS.forEach(function(k){var z=s[k];if(!z)return;z.ids.forEach(function(id){var q=bankQ(s,id);if(!q)return;qt++;if(z.ans[id]===q.a)qc++;});});
   var parts=[];if(t)parts.push(d/t);if(qt)parts.push(qc/qt);
   var pct=parts.length?Math.round(parts.reduce(function(a,b){return a+b;},0)/parts.length*100):0;
   return {t:t,d:d,qt:qt,qc:qc,pct:pct};
@@ -716,13 +730,13 @@ function renderMain(){
     return;
   }
   var s=S.systems[S.ui.sys],p=prog(s);
-  var tabs=[["A","Exam"],["B","MCQs + Case"],["C","Findings"],["D","Final Check"],["E","Notebook"],["F","History"],["G","Flashcards"],["H","Matching"]];
+  if(S.ui.tab==="D"){S.ui.tab="B";S.ui.qsrc="quizD";}
+  var tabs=TABS;
   var h='<div class="phead"><div class="eyebrow">System '+(ORDER.indexOf(s.id)+1)+' · Macleod\'s chapter order</div><h1 class="ed" data-path="systems|'+s.id+'|name">'+esc(s.name)+'</h1><div class="pwrap"><div class="bar big"><i id="pbm" style="width:'+p.pct+'%"></i></div><span id="pmm" class="muted small">'+ptext(p)+'</span></div></div>';
-  h+='<div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.ui.tab===t[0]?"active":"")+'" data-act="tab" data-tab="'+t[0]+'"><b>'+t[0]+'</b> '+t[1]+'</button>';}).join("")+'</div><div class="panel">';
+  h+='<div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.ui.tab===t[0]?"active":"")+'" data-act="tab" data-tab="'+t[0]+'"><b>'+tabLetter(t[0])+'</b> '+t[1]+'</button>';}).join("")+'</div><div class="panel">';
   switch(S.ui.tab){
-    case "B":h+=renderQuiz(s,"quizB","MCQs")+renderCase(s);break;
+    case "B":h+=renderClinical(s);break;
     case "C":h+=renderFindings(s);break;
-    case "D":h+=renderFinal(s);break;
     case "E":
       if(nb.ctx!==s.id){nb.ctx=s.id;nb.sys=s.id;nb.idx=0;nb.order=null;}
       h+='<div class="toolbar"><h2>Error Notebook</h2></div><p class="muted small" style="margin-top:-6px">This is the same master notebook as in the sidebar — filtered to '+esc(s.short)+'. Choose “All systems” to see everything.</p>'+renderNotebook();break;
@@ -781,14 +795,16 @@ function renderQuiz(s,key,title){
   }
   return h;
 }
+function qHtml(t){var RX=/\[(?:image|the original|video)[^\]]*\]/gi;return String(t||"").split(/\n/).map(function(line){var out="",last=0,m;RX.lastIndex=0;while((m=RX.exec(line))){var before=line.slice(last,m.index).trim();if(before)out+='<div>'+esc(before)+'</div>';out+='<div class="imgdesc">🖼 '+esc(m[0].slice(1,-1))+'</div>';last=m.index+m[0].length;}var rest=line.slice(last).trim();if(rest)out+='<div>'+esc(rest)+'</div>';return out;}).join("");}
+function keyNote(q){if(q.fc||!q.key)return "";if(/verify/i.test(q.key))return '<div class="keynote warn">⚠ This answer wasn’t in an official key — it was worked out by Claude. Double-check it with your notes or tutor.</div>';return '<div class="keynote">✓ Answer from the marked key in the paper.</div>';}
 function renderQ(qz,key,q,n){
   var ch=qz.ans[q.id],done=ch!==undefined,perm=qz.perm&&qz.perm[q.id]&&qz.perm[q.id].length===q.o.length?qz.perm[q.id]:q.o.map(function(_,i){return i;});
-  var h='<div class="card q" id="q-'+q.id+'"><div class="qhead"><span class="qn">Q'+(n+1)+'</span><span class="chip">'+esc(q.topic||"General")+'</span>'+(q.fc?'<span class="chip fcchip">🃏 from flashcards</span>':'')+'<span class="grow"></span>'+(q.fc?'':'<button class="x" data-act="editQ" data-k="'+key+'" data-id="'+q.id+'" title="Edit question">✎</button><button class="x" data-act="delQ" data-k="'+key+'" data-id="'+q.id+'" title="Delete question">🗑</button>')+'</div><p class="qtext">'+esc(q.q)+'</p>'+(q.fc?'<p class="muted small" style="margin-top:-6px">Which answer matches this question?</p>':'')+'<div class="opts'+(q.fc?' fcopts':'')+'">';
+  var h='<div class="card q" id="q-'+q.id+'"><div class="qhead"><span class="qn">Q'+(n+1)+'</span><span class="chip">'+esc(q.topic||"General")+'</span>'+(q.fc?'<span class="chip fcchip">🃏 from flashcards</span>':'')+(!q.fc&&key==="quizM"&&q.set!=="PastPaper"?'<span class="chip setchip">'+esc(SETLABEL[q.set]||q.set)+'</span>':'')+(q.set==="PastPaper"?'<span class="chip ppchip" title="'+esc(q.src||"Past paper")+'">📝 '+esc(q.src||"Past paper")+'</span>':'')+'<span class="grow"></span>'+(q.fc?'':'<button class="x" data-act="editQ" data-k="'+key+'" data-id="'+q.id+'" title="Edit question">✎</button><button class="x" data-act="delQ" data-k="'+key+'" data-id="'+q.id+'" title="Delete question">🗑</button>')+'</div><div class="qtext">'+qHtml(q.q)+'</div>'+(q.fc?'<p class="muted small" style="margin-top:-6px">Which answer matches this question?</p>':'')+'<div class="opts'+(q.fc?' fcopts':'')+'">';
   perm.forEach(function(oi,pos){var c="";if(done){if(oi===q.a)c="correct";else if(oi===ch)c="wrong";}
     h+='<button class="opt '+c+'" '+(done?"disabled":"")+' data-act="ans" data-k="'+key+'" data-id="'+q.id+'" data-o="'+oi+'"><span class="L">'+LET[pos]+'</span><span>'+esc(q.o[oi])+'</span></button>';});
   h+='</div>';
   if(done){var ok=ch===q.a;
-    h+='<div class="fb '+(ok?"ok":"no")+'"><b>'+(ok?"✓ Correct":"✗ Incorrect — answer: "+LET[perm.indexOf(q.a)])+'</b><div>'+esc(q.exp)+'</div>'+(ok?"":(qz.added[q.id]?'<div class="addednote">✓ Added to Error Notebook</div>':'<button class="btn sm primary" data-act="toNB" data-k="'+key+'" data-id="'+q.id+'">+ Add to Error Notebook</button>'))+'</div>';}
+    h+='<div class="fb '+(ok?"ok":"no")+'"><b>'+(ok?"✓ Correct":"✗ Incorrect — answer: "+LET[perm.indexOf(q.a)])+'</b><div>'+esc(q.exp)+'</div>'+keyNote(q)+(ok?"":(qz.added[q.id]?'<div class="addednote">✓ Added to Error Notebook</div>':'<button class="btn sm primary" data-act="toNB" data-k="'+key+'" data-id="'+q.id+'">+ Add to Error Notebook</button>'))+'</div>';}
   return h+'</div>';
 }
 function renderQForm(q){
@@ -804,7 +820,7 @@ function mbar(p){var c=p>=0.8?"#2f7d5a":p>=0.6?"#c9a227":"#b83a3a";return '<span
 function renderReport(){
   var f=rep.sys,att=S.log.filter(function(a){return a.retry!=="Yes"&&(f==="all"||a.sys===f);});
   var cor=att.filter(function(a){return a.result==="Correct";}).length,acc=att.length?cor/att.length:0;
-  var sessions={};att.forEach(function(a){var x=sessions[a.sid]||(sessions[a.sid]={sid:a.sid,sys:a.sys,set:a.set,ts:a.ts,n:0,c:0});x.n++;if(a.result==="Correct")x.c++;if(a.ts<x.ts)x.ts=a.ts;});
+  var sessions={};att.forEach(function(a){var x=sessions[a.sid]||(sessions[a.sid]={sid:a.sid,sys:a.sys,set:a.set,ts:a.ts,n:0,c:0});if(a.set!==x.set){if(x.set==="Flashcard")x.set=a.set;else if(a.set!=="Flashcard")x.set="Mixed";}x.n++;if(a.result==="Correct")x.c++;if(a.ts<x.ts)x.ts=a.ts;});
   var sl=Object.keys(sessions).map(function(k){return sessions[k];}).sort(function(a,b){return a.ts<b.ts?1:-1;});
   var bank=ORDER.filter(function(id){return f==="all"||id===f;}).reduce(function(n,id){return n+S.systems[id].bank.filter(function(q){return q.active;}).length;},0);
   var h='<div class="phead"><div class="eyebrow">Progress</div><h1>Report</h1><p class="muted small">Built from every logged answer (first attempts only — retries are excluded). Download the workbook to get the same report as live Excel formulas.</p></div>';
@@ -821,7 +837,7 @@ function renderReport(){
   var qs={};att.forEach(function(a){var k=a.sys+"|"+a.qid,x=qs[k]||(qs[k]={sys:a.sys,qid:a.qid,topic:a.topic,n:0,w:0});x.n++;if(a.result!=="Correct")x.w++;});
   var ql=Object.keys(qs).map(function(k){return qs[k];}).filter(function(x){return x.w>0;}).sort(function(a,b){return (b.w-a.w)||(b.n-a.n);}).slice(0,10);
   if(ql.length)h+='<section class="card"><h3>Most-missed questions</h3><table class="rtbl"><thead><tr><th>Question</th><th>Topic</th><th>Wrong / answered</th></tr></thead><tbody>'+ql.map(function(x){return '<tr><td>'+esc(qText(x.sys,x.qid))+(String(x.qid).indexOf("fq:")===0?' <span class="chip fcchip">🃏</span>':'')+'</td><td>'+esc(x.topic)+' <span class="muted small">· '+esc(sysShort(x.sys))+'</span></td><td><b>'+x.w+'</b> / '+x.n+'</td></tr>';}).join("")+'</tbody></table></section>';
-  h+='<section class="card"><h3>Recent sessions</h3><table class="rtbl"><thead><tr><th>Date</th><th>System</th><th>Set</th><th>Score</th><th>Accuracy</th></tr></thead><tbody>'+sl.slice(0,12).map(function(x){return '<tr><td>'+esc(String(x.ts).slice(0,16).replace("T"," "))+'</td><td>'+esc(sysShort(x.sys))+'</td><td>'+esc(x.set)+'</td><td>'+x.c+'/'+x.n+'</td><td>'+mbar(x.c/x.n)+'</td></tr>';}).join("")+'</tbody></table></section>';
+  h+='<section class="card"><h3>Recent sessions</h3><table class="rtbl"><thead><tr><th>Date</th><th>System</th><th>Set</th><th>Score</th><th>Accuracy</th></tr></thead><tbody>'+sl.slice(0,12).map(function(x){return '<tr><td>'+esc(String(x.ts).slice(0,16).replace("T"," "))+'</td><td>'+esc(sysShort(x.sys))+'</td><td>'+esc(SETLABEL[x.set]||x.set)+'</td><td>'+x.c+'/'+x.n+'</td><td>'+mbar(x.c/x.n)+'</td></tr>';}).join("")+'</tbody></table></section>';
   var fct={},fcRev=0,fcDue=0,now=Date.now();
   ORDER.filter(function(id){return f==="all"||id===f;}).forEach(function(id){(S.systems[id].cards||[]).forEach(function(c){var st=S.fc[fcKey(id,c.id)];if(!st)return;fcRev++;if(st.d<=now)fcDue++;var k=id+"|"+c.topic,x=fct[k]||(fct[k]={sys:id,topic:c.topic,sec:c.sec,n:0,l:0});x.n++;x.l+=st.l;});});
   if(fcRev){var fl=Object.keys(fct).map(function(k){return fct[k];}).filter(function(x){return x.l>0;}).sort(function(a,b){return (b.l-a.l)||(a.n-b.n);}).slice(0,10);
@@ -864,9 +880,19 @@ function findRows(s){
 }
 
 /* ---- D: final ---- */
-function renderFinal(s){
-  var h=renderQuiz(s,"quizD","Final Check — mixed MCQs");
-  h+='<div class="toolbar" style="margin-top:28px"><h2>Readiness checklist</h2><span class="grow"></span><button class="btn sm edit-only" data-act="addCheck">+ Add item</button></div><section class="card"><div class="chks">'+s.checklist.map(function(c,i){var on=!!s.checks[c.id];
+var TABS=[["A","Exam"],["B","Clinical Questions"],["C","Findings"],["E","Notebook"],["F","History"],["G","Flashcards"],["H","Matching"]];
+function tabLetter(id){for(var i=0;i<TABS.length;i++)if(TABS[i][0]===id)return LET_ALL[i];return id;}
+var LET_ALL="ABCDEFGHIJKL";
+function renderClinical(s){
+  var k=curSrc();
+  var h='<div class="srcpills">'+QKEYS.map(function(x){var n=poolOf(s,x).length;return '<button class="srcpill '+(x===k?"active":"")+'" data-act="qsrc" data-k="'+x+'">'+esc(QSRC[x].label)+' <span>'+n+'</span></button>';}).join("")+'</div>';
+  h+='<p class="muted small srcnote">'+({quizM:"Every source mixed together — practice MCQs, final-check MCQs, past-paper questions and questions built from your flashcards.",quizB:"Exam-focused practice MCQs for this system (plus a few built from your flashcards).",quizD:"Mixed final-check MCQs — do these when you think you’re ready, then tick the readiness checklist below.",quizP:"Questions taken from the past papers you uploaded. Answers marked “verify” were not in an official key — check them."})[k]+'</p>';
+  h+=renderQuiz(s,k,"Clinical Questions — "+QSRC[k].label);
+  h+=renderCase(s)+renderReadiness(s);
+  return h;
+}
+function renderReadiness(s){
+  var h='<div class="toolbar" style="margin-top:28px"><h2>Readiness checklist</h2><span class="grow"></span><button class="btn sm edit-only" data-act="addCheck">+ Add item</button></div><section class="card"><div class="chks">'+s.checklist.map(function(c,i){var on=!!s.checks[c.id];
     return '<div class="chk '+(on?"done":"")+'"><input type="checkbox" id="c-'+c.id+'" data-bind="systems|'+s.id+'|checks|'+c.id+'" '+(on?"checked":"")+'><span class="ed txt" data-toggle="c-'+c.id+'" data-path="systems|'+s.id+'|checklist|'+i+'|text">'+esc(c.text)+'</span><button class="x edit-only" data-act="delCheck" data-i="'+i+'" title="Delete item">✕</button></div>';}).join("")+'</div></section>';
   return h;
 }
@@ -931,8 +957,8 @@ document.addEventListener("click",function(e){
     case "csv":exportCSV();break;
     case "repFc":S.ui.sys=d.sys;S.ui.tab="G";S.ui.fc=S.ui.fc||{};S.ui.fc[d.sys]=d.f;S.ui.fcMode="browse";fcBuild(S.systems[d.sys],"browse");save(true);render();window.scrollTo(0,0);break;
     case "discardEdits":if(C&&confirm("Discard your local content edits and reload the published workbook? (Your answers/progress are kept.)")){applyContent(C);finishBoot();}break;
-    case "repWeak":S.ui.sys=d.sys;S.ui.tab="B";var ws_=S.systems[d.sys];newSession(ws_,"quizB","weak");save();render();window.scrollTo(0,0);break;
-    case "newAll":if(!confirm("Start new MCQ sessions in every system? Current answers are cleared from view — your logged history is kept."))return;ORDER.forEach(function(id){newSession(S.systems[id],"quizB","rotate");newSession(S.systems[id],"quizD","rotate");});save();render();toast("New sessions started ✓");break;
+    case "repWeak":S.ui.sys=d.sys;S.ui.tab="B";S.ui.qsrc="quizM";var ws_=S.systems[d.sys];newSession(ws_,"quizM","weak");save();render();window.scrollTo(0,0);break;
+    case "newAll":if(!confirm("Start new MCQ sessions in every system? Current answers are cleared from view — your logged history is kept."))return;ORDER.forEach(function(id){QKEYS.forEach(function(k){newSession(S.systems[id],k,"rotate");});});save();render();toast("New sessions started ✓");break;
     case "import":$("#importFile").click();break;
     case "resetTicks":var rg=curGroup(s);if(confirm("Untick all steps in "+(rg.name||s.short)+"?")){rg.secs.forEach(function(x){x.sec.items.forEach(function(it){delete s.ticks[it.id];});});save();rerenderKeepScroll();}break;
     case "exSel":S.ui.exam=S.ui.exam||{};S.ui.exam[s.id]=d.ex;save(true);rerenderKeepScroll();break;
@@ -941,6 +967,7 @@ document.addEventListener("click",function(e){
     case "delSec":if(confirm("Delete this heading and its steps?")){s.exam.splice(+d.i,1);save();rerenderKeepScroll();}break;
     case "addItem":s.exam[+d.i].items.push({id:uid(),text:"New step"});save();rerenderKeepScroll();break;
     case "delItem":s.exam[+d.i].items.splice(+d.j,1);save();rerenderKeepScroll();break;
+    case "qsrc":S.ui.qsrc=d.k;qForm=null;save(true);rerenderKeepScroll();break;
     case "ans":if(qz.ans[d.id]!==undefined)return;q=bankQ(s,d.id);if(!q)return;qz.ans[d.id]=+d.o;logAttempt(s,d.k,q,+d.o);save();rerenderKeepScroll();break;
     case "newSession":case "weakSession":
       var answeredN=Object.keys(qz.ans).length,listN=quizList(s,qz).length;
@@ -954,7 +981,7 @@ document.addEventListener("click",function(e){
     case "showAll":qz.retry=null;save();rerenderKeepScroll();break;
     case "toNB":q=bankQ(s,d.id);if(!q)return;
       S.notebook.unshift({id:uid(),system:s.id,step:q.topic||"",did:q.o[qz.ans[q.id]]||"",correct:q.o[q.a]||"",whyType:"",whyText:"",rule:"",created:new Date().toISOString().slice(0,10)});
-      qz.added[q.id]=true;save();rerenderKeepScroll();toast("Added to Error Notebook ✓ — fill in “why” + rule in tab E");break;
+      qz.added[q.id]=true;save();rerenderKeepScroll();toast("Added to Error Notebook ✓ — fill in “why” + rule in tab "+tabLetter("E"));break;
     case "newQ":qForm={sys:s.id,key:d.k,id:null};rerenderKeepScroll();var f=$("#qform");if(f){f.scrollIntoView({behavior:"smooth",block:"center"});$("#f-topic").focus();}break;
     case "editQ":qForm={sys:s.id,key:d.k,id:d.id};rerenderKeepScroll();break;
     case "delQ":if(!confirm("Delete this question from the bank? (Your logged answers to it are kept.)"))return;
